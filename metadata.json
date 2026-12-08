@@ -1,0 +1,6 @@
+{
+  "name": "4U Education",
+  "description": "Your Gateway to Top Malaysian Universities — Bilingual study abroad eligibility checker, Malaysian university directory, AI admissions assistant, and Supabase/Firebase backend guide.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

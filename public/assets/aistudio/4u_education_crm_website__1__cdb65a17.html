@@ -1,0 +1,2462 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4U Education | Study in Malaysia & Owner CRM</title>
+  <meta name="description" content="4U Education helps international students from Bangladesh achieve admission to top Malaysian universities." />
+  
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bg: '#0B0F1A',
+            surface: '#121826',
+            surfaceHover: '#192236',
+            brand: {
+              DEFAULT: '#1256d4',
+              light: '#3b82f6',
+              dark: '#0d3fa0'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif']
+          },
+          boxShadow: {
+            'glow': '0 0 24px -4px rgba(18, 86, 212, 0.55)',
+            'card': '0 8px 32px rgba(0, 0, 0, 0.35)'
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- React 18 & Babel Standalone for instant browser execution -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      background-color: #0B0F1A;
+      color: #F8FAFC;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .glass-card {
+      background: rgba(18, 24, 38, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .glass-card-hover:hover {
+      border-color: rgba(18, 86, 212, 0.45);
+      background: rgba(25, 34, 54, 0.88);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0B0F1A; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #1256d4; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // --- INITIAL SEED DATA (Mirrors Prisma Seed Script) ---
+    const UNIVERSITIES = [
+      {
+        id: 'apu',
+        name: 'Asia Pacific University (APU)',
+        city: 'Kuala Lumpur',
+        ranking: '#1 Private Tech Univ in Malaysia',
+        tuitionRange: '$5,500 - $7,200 / yr',
+        minGpa: 2.5,
+        minIelts: 5.5,
+        levels: ['Foundation', 'Bachelor', 'Master'],
+        programs: ['BSc Computer Science (AI)', 'BSc Software Engineering', 'MBA Digital Leadership', 'BSc Cyber Security'],
+        image: 'https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=800&q=80',
+        scholarship: 'Up to 30% Merit Scholarship for BD Students'
+      },
+      {
+        id: 'taylors',
+        name: "Taylor's University",
+        city: 'Subang Jaya',
+        ranking: 'QS World #251 (Top Private in SE Asia)',
+        tuitionRange: '$7,500 - $10,500 / yr',
+        minGpa: 3.0,
+        minIelts: 6.0,
+        levels: ['Foundation', 'Bachelor', 'Master', 'PhD'],
+        programs: ['Bachelor of International Hospitality', 'Bachelor of Business (Hons)', 'Master of Architecture', 'BSc Data Science'],
+        image: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=800&q=80',
+        scholarship: '15% - 25% International Excellence Award'
+      },
+      {
+        id: 'monash',
+        name: 'Monash University Malaysia',
+        city: 'Bandar Sunway',
+        ranking: 'QS World #37 (Australian Degree)',
+        tuitionRange: '$9,000 - $12,000 / yr',
+        minGpa: 3.3,
+        minIelts: 6.5,
+        levels: ['Foundation', 'Bachelor', 'Master', 'PhD'],
+        programs: ['Bachelor of Engineering (Hons)', 'Bachelor of Medical Bioscience', 'Master of Business Information Systems'],
+        image: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=800&q=80',
+        scholarship: 'RM 10,000 High Achiever Bursary'
+      },
+      {
+        id: 'ucsi',
+        name: 'UCSI University',
+        city: 'Kuala Lumpur',
+        ranking: 'QS World #265',
+        tuitionRange: '$4,800 - $6,800 / yr',
+        minGpa: 2.5,
+        minIelts: 5.0,
+        levels: ['Diploma', 'Bachelor', 'Master'],
+        programs: ['BBA Logistics Management', 'BSc Biotechnology', 'BEng Electrical & Electronic', 'MBA'],
+        image: 'https://images.unsplash.com/photo-1592280771190-3e2e4d571952?auto=format&fit=crop&w=800&q=80',
+        scholarship: 'Up to 50% Trust Scholarship'
+      },
+      {
+        id: 'utm',
+        name: 'Universiti Teknologi Malaysia (UTM)',
+        city: 'Johor Bahru / KL',
+        ranking: 'QS World #181 (Public Research Univ)',
+        tuitionRange: '$3,500 - $5,000 / yr',
+        minGpa: 3.0,
+        minIelts: 5.5,
+        levels: ['Bachelor', 'Master', 'PhD'],
+        programs: ['MSc Data Science', 'BEng Civil Engineering', 'PhD Computer Science'],
+        image: 'https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?auto=format&fit=crop&w=800&q=80',
+        scholarship: 'Affordable Public Tuition Rates'
+      },
+      {
+        id: 'sunway',
+        name: 'Sunway University',
+        city: 'Bandar Sunway',
+        ranking: 'Top 2% Universities Worldwide (Lancaster Dual Degree)',
+        tuitionRange: '$6,500 - $8,800 / yr',
+        minGpa: 2.8,
+        minIelts: 6.0,
+        levels: ['Foundation', 'Bachelor', 'Master'],
+        programs: ['BSc Accounting & Finance', 'BSc Computer Science', 'MSc Life Sciences'],
+        image: 'https://images.unsplash.com/photo-1564981797816-1043664bf78d?auto=format&fit=crop&w=800&q=80',
+        scholarship: 'Jeffrey Cheah Entrance Scholarship'
+      }
+    ];
+
+    const STAGES = ['NEW', 'CONTACTED', 'COUNSELING', 'APPLIED', 'OFFER', 'VISA', 'ENROLLED', 'LOST'];
+
+    const STAGE_COLORS = {
+      NEW: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
+      CONTACTED: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
+      COUNSELING: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30',
+      APPLIED: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
+      OFFER: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+      VISA: 'bg-orange-500/20 text-orange-300 border-orange-500/30',
+      ENROLLED: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+      LOST: 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+    };
+
+    const INITIAL_LEADS = [
+      {
+        id: 'LD-1001',
+        fullName: 'Tanvir Ahmed',
+        phone: '+8801711234567',
+        email: 'tanvir.ahmed@gmail.com',
+        country: 'Bangladesh',
+        city: 'Dhaka',
+        preferredLevel: 'Bachelor',
+        preferredProgram: 'BSc Computer Science (AI)',
+        preferredUniversity: 'Asia Pacific University (APU)',
+        source: 'Google Sheet',
+        campaign: 'Fall_Intake_FB',
+        stage: 'OFFER',
+        assignedTo: 'Nusrat Jahan',
+        notes: 'HSC GPA 4.83, IELTS 6.5. Offer letter issued by APU. Preparing EMGS visa documents.',
+        nextFollowUpAt: '2026-12-05', // Overdue
+        createdAt: '2026-11-18',
+        extra: { ielts: '6.5', hscGpa: '4.83', budget: '$6,500/yr' },
+        activities: [
+          { id: 1, type: 'STAGE', text: 'Moved from APPLIED to OFFER', user: 'Nusrat Jahan', time: '2 days ago' },
+          { id: 2, type: 'CALL', text: 'Discussed EMGS medical checkup in Dhaka', user: 'Nusrat Jahan', time: '4 days ago' }
+        ]
+      },
+      {
+        id: 'LD-1002',
+        fullName: 'Sadia Afrin',
+        phone: '+8801819876543',
+        email: 'sadia.afrin99@yahoo.com',
+        country: 'Bangladesh',
+        city: 'Chittagong',
+        preferredLevel: 'Master',
+        preferredProgram: 'MBA Digital Leadership',
+        preferredUniversity: "Taylor's University",
+        source: 'Website Eligibility',
+        campaign: 'organic',
+        stage: 'COUNSELING',
+        assignedTo: 'Tariqul Islam',
+        notes: 'BSc in BBA (CGPA 3.45). Needs MOI acceptance check or IELTS booking.',
+        nextFollowUpAt: '2026-12-06',
+        createdAt: '2026-12-01',
+        extra: { ielts: 'MOI / Pending', bachelorCgpa: '3.45', budget: '$8,500/yr' },
+        activities: [
+          { id: 1, type: 'NOTE', text: 'Sent Taylor’s MBA brochure on WhatsApp', user: 'Tariqul Islam', time: '1 day ago' }
+        ]
+      },
+      {
+        id: 'LD-1003',
+        fullName: 'Mahmudul Hasan',
+        phone: '+8801912349876',
+        email: 'mahmud.hasan@outlook.com',
+        country: 'Bangladesh',
+        city: 'Sylhet',
+        preferredLevel: 'Bachelor',
+        preferredProgram: 'Bachelor of Engineering (Hons)',
+        preferredUniversity: 'Monash University Malaysia',
+        source: 'Google Sheet',
+        campaign: 'Monash_Expo_2026',
+        stage: 'VISA',
+        assignedTo: 'Nusrat Jahan',
+        notes: 'eVAL approved at 85%! Flight ticket booking next week.',
+        nextFollowUpAt: '2026-12-08',
+        createdAt: '2026-10-25',
+        extra: { ielts: '7.0', aLevels: 'AAB', budget: '$11,000/yr' },
+        activities: [
+          { id: 1, type: 'STAGE', text: 'eVAL Progress reached 85%', user: 'Nusrat Jahan', time: '5 hours ago' }
+        ]
+      },
+      {
+        id: 'LD-1004',
+        fullName: 'Farhana Yasmin',
+        phone: '+8801675432109',
+        email: '',
+        country: 'Bangladesh',
+        city: 'Khulna',
+        preferredLevel: 'Bachelor',
+        preferredProgram: 'BSc Biotechnology',
+        preferredUniversity: 'UCSI University',
+        source: 'Google Sheet',
+        campaign: 'FB_Lead_Form_Nov',
+        stage: 'NEW',
+        assignedTo: 'Unassigned',
+        notes: 'Imported from Google Sheet. Interested in 50% scholarship.',
+        nextFollowUpAt: '2026-12-04', // Overdue
+        createdAt: '2026-12-04',
+        extra: { ielts: '5.5', hscGpa: '4.50', budget: '$5,000/yr' },
+        activities: [
+          { id: 1, type: 'IMPORT', text: 'Synced from Google Sheets (Row 142)', user: 'System Sync', time: '2 days ago' }
+        ]
+      },
+      {
+        id: 'LD-1005',
+        fullName: 'Rafiul Karim',
+        phone: '+8801552345678',
+        email: 'rafiul.k@gmail.com',
+        country: 'Bangladesh',
+        city: 'Dhaka',
+        preferredLevel: 'Master',
+        preferredProgram: 'MSc Data Science',
+        preferredUniversity: 'Universiti Teknologi Malaysia (UTM)',
+        source: 'Website Contact',
+        campaign: 'SEO_Malaysia_Masters',
+        stage: 'ENROLLED',
+        assignedTo: 'Tariqul Islam',
+        notes: 'Arrived in Kuala Lumpur and completed UTM registration!',
+        nextFollowUpAt: '2027-01-15',
+        createdAt: '2026-09-12',
+        extra: { ielts: '6.5', bachelorCgpa: '3.62', budget: '$4,500/yr' },
+        activities: [
+          { id: 1, type: 'STAGE', text: 'Marked as ENROLLED - Tuition paid', user: 'Tariqul Islam', time: '1 week ago' }
+        ]
+      },
+      {
+        id: 'LD-1006',
+        fullName: 'Nabila Chowdhury',
+        phone: '+8801722998877',
+        email: 'nabila.c@gmail.com',
+        country: 'Bangladesh',
+        city: 'Dhaka',
+        preferredLevel: 'Bachelor',
+        preferredProgram: 'BSc Accounting & Finance',
+        preferredUniversity: 'Sunway University',
+        source: 'Google Sheet',
+        campaign: 'Instagram_Reels',
+        stage: 'APPLIED',
+        assignedTo: 'Nusrat Jahan',
+        notes: 'Application submitted to Sunway admissions portal.',
+        nextFollowUpAt: '2026-12-07',
+        createdAt: '2026-11-28',
+        extra: { ielts: '6.0', hscGpa: '5.00', budget: '$7,500/yr' },
+        activities: []
+      }
+    ];
+
+    const BLOG_POSTS = [
+      {
+        id: 'emgs-visa-guide-2026',
+        title: 'Complete EMGS Student Visa Guide for Bangladeshi Students (2026)',
+        category: 'Visa & Immigration',
+        readTime: '6 min read',
+        date: 'Nov 28, 2026',
+        excerpt: 'Everything you need to know about medical screening, eVAL approval timelines, and Single Entry Visa (SEV) processing in Dhaka.',
+        content: 'Applying for a Malaysian student visa through Education Malaysia Global Services (EMGS) typically takes 4 to 6 weeks. Once your university issues the official Offer Letter, 4U Education submits your academic transcripts, passport biodata page, and health declaration directly to EMGS...'
+      },
+      {
+        id: 'top-affordable-universities-kl',
+        title: 'Top 5 Affordable Universities in Kuala Lumpur Under $6,000/Year',
+        category: 'University Rankings',
+        readTime: '5 min read',
+        date: 'Nov 15, 2026',
+        excerpt: 'Compare tuition fees, scholarship tiers, and post-study career prospects at APU, UCSI, UTM, and more.',
+        content: 'Malaysia offers world-class British and Australian dual degrees at nearly one-third of the living and tuition costs of Western countries. Universities like UCSI and UTM provide generous merit waivers for Bangladeshi students with GPA 4.5+...'
+      },
+      {
+        id: 'study-without-ielts-malaysia',
+        title: 'Can You Study in Malaysia Without IELTS? MOI Rules Explained',
+        category: 'Admissions',
+        readTime: '4 min read',
+        date: 'Nov 02, 2026',
+        excerpt: 'Learn which Malaysian universities accept a Medium of Instruction (MOI) certificate from English-medium schools or universities.',
+        content: 'Several leading private universities in Malaysia accept a Medium of Instruction (MOI) letter for Bachelor and Master applicants, or allow students to sit for an internal English Placement Test upon arrival...'
+      }
+    ];
+
+    // --- HELPER: Lucide Icon Wrapper ---
+    const Icon = ({ name, className = "w-4 h-4" }) => {
+      useEffect(() => {
+        if (window.lucide) window.lucide.createIcons();
+      });
+      return <i data-lucide={name} className={className}></i>;
+    };
+
+    // --- MONOREPO CODE & SETUP REFERENCE MODAL ---
+    const ArchitectureModal = ({ onClose }) => {
+      const [activeTab, setActiveTab] = useState('structure');
+
+      const snippets = {
+        structure: `# 1. MONOREPO FOLDER STRUCTURE & SETUP COMMANDS
+4u-education/
+├── client/                     # React 18 + Vite + Tailwind + TanStack Query
+│   ├── src/
+│   │   ├── components/         # Glass cards, KPI widgets, Kanban board, LeadDrawer
+│   │   ├── pages/
+│   │   │   ├── public/         # Home, Universities, Programs, Blog, Contact
+│   │   │   └── dashboard/      # Login, Overview, Leads, Pipeline, Settings
+│   │   ├── hooks/              # useAuth, useLeads, useDashboardSummary
+│   │   └── lib/api.js          # Axios/Fetch client with credentials: 'include'
+│   └── .env.example
+├── server/                     # Node.js 20 + Express + Prisma + Zod + Gemini
+│   ├── prisma/
+│   │   ├── schema.prisma       # PostgreSQL schema (SQLite-ready swap)
+│   │   └── seed.js             # Seeds 1 OWNER, 2 COUNSELORS, 6 Unis, Sample Leads
+│   ├── src/
+│   │   ├── config/
+│   │   │   └── sheetMapping.js # PLACEHOLDER mapping (awaiting your column headers)
+│   │   ├── middleware/         # authJWT (httpOnly cookie), roleGuard, rateLimiter
+│   │   ├── routes/             # auth, leads, sheets, dashboard, ai
+│   │   └── services/           # googleSheetsService.js, geminiService.js
+│   └── .env.example
+└── package.json                # Root workspaces
+
+# QUICK START COMMANDS:
+mkdir 4u-education && cd 4u-education
+npm init -y
+# Initialize server & client, install dependencies, then:
+cd server && npx prisma migrate dev --name init && npx prisma db seed
+npm run dev   # Starts Express on :5000 & Vite on :5173`,
+
+        prisma: `// server/prisma/schema.prisma
+// Note: Uses PostgreSQL for production. For local SQLite MVP, change provider = "sqlite"
+// and remove @db.JsonB annotations.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  COUNSELOR
+}
+
+enum LeadStage {
+  NEW
+  CONTACTED
+  COUNSELING
+  APPLIED
+  OFFER
+  VISA
+  ENROLLED
+  LOST
+}
+
+model User {
+  id           String     @id @default(cuid())
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         Role       @default(COUNSELOR)
+  leads        Lead[]     @relation("AssignedCounselor")
+  activities   Activity[]
+  createdAt    DateTime   @default(now())
+}
+
+model Lead {
+  id                  String     @id @default(cuid())
+  fullName            String
+  phone               String     @unique // Normalized E.164 format (+8801...) for deduplication
+  email               String?
+  country             String     @default("Bangladesh")
+  preferredLevel      String?
+  preferredProgram    String?
+  preferredUniversity String?
+  source              String     @default("Website")
+  campaign            String?
+  stage               LeadStage  @default(NEW)
+  assignedToId        String?
+  assignedTo          User?      @relation("AssignedCounselor", fields: [assignedToId], references: [id])
+  notes               String?
+  nextFollowUpAt      DateTime?
+  extra               Json?      // Flexible storage for unmapped Google Sheet columns
+  activities          Activity[]
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  @@index([stage])
+  @@index([source])
+  @@index([nextFollowUpAt])
+}
+
+model Activity {
+  id        String   @id @default(cuid())
+  leadId    String
+  lead      Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  type      String   // CALL, WHATSAPP, NOTE, STAGE_CHANGE, SHEET_SYNC
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String
+  action    String   // e.g. DELETE_LEAD
+  targetId  String
+  metadata  Json?
+  createdAt DateTime @default(now())
+}`,
+
+        sheets: `// server/src/config/sheetMapping.js
+// ⚠️ PLACEHOLDER MAPPING: Share your exact Google Sheet headers to finalize this file.
+
+export const SHEET_COLUMN_MAPPING = {
+  // DB Field          : "Your Google Sheet Header Name"
+  fullName:            "Student Name",
+  phone:               "Phone / WhatsApp",
+  email:               "Email Address",
+  country:             "Country",
+  preferredLevel:      "Study Level",
+  preferredProgram:    "Preferred Course",
+  preferredUniversity: "Preferred University",
+  source:              "Lead Source",
+  campaign:            "Campaign",
+  stage:               "Status",
+  notes:               "Counselor Remarks",
+  nextFollowUpAt:      "Next Follow Up"
+};
+
+// Phone normalizer for Bangladesh (+880) & International numbers
+export function normalizePhone(raw) {
+  if (!raw) return null;
+  let digits = String(raw).replace(/[^\\d+]/g, '');
+  if (digits.startsWith('01') && digits.length === 11) {
+    return '+88' + digits;
+  }
+  if (digits.startsWith('8801')) {
+    return '+' + digits;
+  }
+  return digits.startsWith('+') ? digits : '+' + digits;
+}`,
+
+        gemini: `// server/src/services/geminiService.js
+import { GoogleGenerativeAI } from '@google/generative-ai';
+
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+
+// Safe Whitelisted Analytics Runner for POST /api/ai/ask
+// Never executes raw SQL generated by LLM; maps intent to strict Prisma aggregate functions.
+export async function answerOwnerQuestion(question, prisma) {
+  const prompt = \`
+    You are an analytics router for 4U Education CRM.
+    Available safe queries:
+    1. "COUNTS_BY_STAGE"
+    2. "COUNTS_BY_SOURCE"
+    3. "OVERDUE_FOLLOWUPS"
+    4. "TOP_UNIVERSITIES"
+    5. "COUNSELOR_PERFORMANCE"
+    User question: "\${question}"
+    Respond ONLY with valid JSON: { "queryType": "<ONE_OF_ABOVE>", "explanation": "<short plan>" }
+  \`;
+  const result = await model.generateContent(prompt);
+  const intent = JSON.parse(result.response.text().replace(/\`\`\`json|\`\`\`/g, '').trim());
+
+  let data = [];
+  switch (intent.queryType) {
+    case 'COUNTS_BY_STAGE':
+      data = await prisma.lead.groupBy({ by: ['stage'], _count: { id: true } });
+      break;
+    case 'COUNTS_BY_SOURCE':
+      data = await prisma.lead.groupBy({ by: ['source'], _count: { id: true } });
+      break;
+    case 'OVERDUE_FOLLOWUPS':
+      data = await prisma.lead.findMany({
+        where: { nextFollowUpAt: { lt: new Date() }, stage: { notIn: ['ENROLLED', 'LOST'] } },
+        select: { fullName: true, phone: true, stage: true, nextFollowUpAt: true }
+      });
+      break;
+    default:
+      data = await prisma.lead.groupBy({ by: ['preferredUniversity'], _count: { id: true } });
+  }
+  return { queryType: intent.queryType, data };
+}`,
+
+        webhook: `// 1. GOOGLE APPS SCRIPT (Paste inside Google Sheet -> Extensions -> Apps Script)
+// Trigger: Installable "On edit" or "On change" trigger
+function onSheetEdit(e) {
+  const sheet = e.source.getActiveSheet();
+  if (sheet.getName() !== 'Leads') return; // Match your tab name
+  const row = e.range.getRow();
+  if (row === 1) return; // Skip header row
+
+  const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  const values = sheet.getRange(row, 1, 1, sheet.getLastColumn()).getValues()[0];
+  const rowObj = {};
+  headers.forEach((h, i) => { rowObj[String(h).trim()] = values[i]; });
+
+  UrlFetchApp.fetch('https://your-server-domain.com/api/sheets/webhook', {
+    method: 'post',
+    contentType: 'application/json',
+    headers: { 'x-sheet-secret': 'YOUR_WEBHOOK_SECRET' },
+    payload: JSON.stringify({ rowNumber: row, data: rowObj })
+  });
+}
+
+// 2. EXPRESS ENDPOINT (server/src/routes/sheets.js)
+router.post('/webhook', async (req, res) => {
+  if (req.headers['x-sheet-secret'] !== process.env.SHEET_WEBHOOK_SECRET) {
+    return res.status(401).json({ error: 'Unauthorized webhook' });
+  }
+  const mapped = mapSheetRowToLead(req.body.data); // Uses config/sheetMapping.js
+  if (!mapped.phone) return res.status(400).json({ error: 'Missing phone' });
+
+  const lead = await prisma.lead.upsert({
+    where: { phone: mapped.phone },
+    update: { ...mapped, updatedAt: new Date() },
+    create: { ...mapped, source: mapped.source || 'Google Sheet' }
+  });
+  res.json({ ok: true, leadId: lead.id });
+});`,
+
+        env: `# server/.env.example
+PORT=5000
+NODE_ENV=development
+CLIENT_ORIGIN=http://localhost:5173
+DATABASE_URL="postgresql://postgres:password@localhost:5432/4u_education?schema=public"
+JWT_SECRET="replace_with_64_char_random_hex_secret"
+
+# Seed Owner Credentials
+SEED_OWNER_NAME="4U Managing Director"
+SEED_OWNER_EMAIL="owner@4ueducation.com"
+SEED_OWNER_PASSWORD="ChangeMeStrongPassword123!"
+
+# Google Sheets Service Account
+GOOGLE_SHEET_ID="your_google_sheet_id_from_url"
+GOOGLE_SHEET_RANGE="Leads!A1:N1000"
+GOOGLE_SERVICE_ACCOUNT_EMAIL="sheets-sync@your-project.iam.gserviceaccount.com"
+GOOGLE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\\nYOUR_KEY_HERE\\n-----END PRIVATE KEY-----\\n"
+SHEET_WEBHOOK_SECRET="replace_with_random_webhook_secret"
+ENABLE_SHEET_CRON=true
+
+# Gemini AI (Server-side ONLY)
+GEMINI_API_KEY="AIzaSyYourGeminiApiKeyHere"
+
+# client/.env.example
+VITE_API_URL=http://localhost:5000/api
+VITE_WHATSAPP_NUMBER=8801700000000`
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="glass-card w-full max-w-4xl rounded-2xl border border-white/15 shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-[#0B0F1A]">
+              <div className="flex items-center gap-2.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-brand animate-pulse"></span>
+                <h3 className="font-display font-bold text-lg text-white">Monorepo Codebase & Deployment Blueprint</h3>
+              </div>
+              <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white">
+                <Icon name="x" className="w-5 h-5" />
+              </button>
+            </div>
+            
+            <div className="flex gap-2 px-6 py-3 bg-[#121826] border-b border-white/10 overflow-x-auto">
+              {[
+                { id: 'structure', label: '1. Folder & Setup' },
+                { id: 'env', label: '2. .env.example' },
+                { id: 'prisma', label: '3. Prisma Schema' },
+                { id: 'sheets', label: '4. Sheet Mapping' },
+                { id: 'gemini', label: '5. Gemini Safe Query' },
+                { id: 'webhook', label: '6. Instant Sheet Webhook' }
+              ].map(tab => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
+                    activeTab === tab.id
+                      ? 'bg-brand text-white shadow-glow'
+                      : 'bg-white/5 text-slate-300 hover:bg-white/10'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="p-6 overflow-y-auto bg-[#090D16] font-mono text-xs text-slate-200 leading-relaxed">
+              <pre className="whitespace-pre-wrap">{snippets[activeTab]}</pre>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // --- MAIN APP COMPONENT ---
+    function App() {
+      // Mode switcher: 'public' (Marketing Website) vs 'dashboard' (Owner CRM)
+      const [appMode, setAppMode] = useState('dashboard');
+      const [isAuthenticated, setIsAuthenticated] = useState(true); // Pre-logged in for live preview, with Logout/Login flow
+      const [currentUser, setCurrentUser] = useState({ name: '4U Managing Director', email: 'owner@4ueducation.com', role: 'OWNER' });
+      const [showBlueprint, setShowBlueprint] = useState(false);
+
+      // Shared Leads Database State
+      const [leads, setLeads] = useState(INITIAL_LEADS);
+      const [lastSyncTime, setLastSyncTime] = useState('Today, 12:30 PM (Auto-Cron Active)');
+      const [toast, setToast] = useState(null);
+
+      const triggerToast = (message, type = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 4000);
+      };
+
+      const addNewLead = (leadData) => {
+        const newLead = {
+          id: `LD-${1000 + leads.length + 1}`,
+          fullName: leadData.fullName,
+          phone: leadData.phone,
+          email: leadData.email || '',
+          country: leadData.country || 'Bangladesh',
+          city: leadData.city || 'Dhaka',
+          preferredLevel: leadData.preferredLevel || 'Bachelor',
+          preferredProgram: leadData.preferredProgram || 'Computer Science',
+          preferredUniversity: leadData.preferredUniversity || 'Open to Suggestions',
+          source: leadData.source || 'Website Apply',
+          campaign: leadData.campaign || 'direct_web',
+          stage: 'NEW',
+          assignedTo: 'Unassigned',
+          notes: leadData.message || 'Submitted via public website.',
+          nextFollowUpAt: new Date(Date.now() + 86400000).toISOString().split('T')[0],
+          createdAt: new Date().toISOString().split('T')[0],
+          extra: leadData.extra || {},
+          activities: [
+            { id: Date.now(), type: 'WEB', text: `Captured from ${leadData.source || 'Website'}`, user: 'Public Form', time: 'Just now' }
+          ]
+        };
+        setLeads(prev => [newLead, ...prev]);
+        triggerToast('Thank you! Your application has been received. A counselor will contact you within 24 hours.');
+      };
+
+      return (
+        <div className="min-h-screen flex flex-col bg-bg text-slate-100 selection:bg-brand selection:text-white">
+          {/* Top Environment Switcher Bar (For seamless testing between Public Site & Owner CRM) */}
+          <div className="bg-[#070A12] border-b border-white/10 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs z-40 sticky top-0">
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold">
+                LIVE PREVIEW
+              </span>
+              <span className="text-slate-400 hidden sm:inline">4U Education Monorepo (React + Express + Prisma + Sheets + Gemini)</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="bg-surface p-1 rounded-xl border border-white/10 flex">
+                <button
+                  onClick={() => setAppMode('dashboard')}
+                  className={`px-3 py-1 rounded-lg font-semibold transition flex items-center gap-1.5 ${
+                    appMode === 'dashboard' ? 'bg-brand text-white shadow-glow' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Icon name="layout-dashboard" className="w-3.5 h-3.5" />
+                  Owner Dashboard (/dashboard)
+                </button>
+                <button
+                  onClick={() => setAppMode('public')}
+                  className={`px-3 py-1 rounded-lg font-semibold transition flex items-center gap-1.5 ${
+                    appMode === 'public' ? 'bg-brand text-white shadow-glow' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Icon name="globe" className="w-3.5 h-3.5" />
+                  Public Website (/)
+                </button>
+              </div>
+
+              <button
+                onClick={() => setShowBlueprint(true)}
+                className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 font-semibold flex items-center gap-1.5 transition"
+              >
+                <Icon name="code-2" className="w-3.5 h-3.5 text-brand-light" />
+                <span className="hidden md:inline">Server & Prisma Code</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Toast Notification */}
+          {toast && (
+            <div className="fixed bottom-5 right-5 z-50 glass-card border-brand/50 px-5 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3 max-w-md animate-bounce">
+              <div className="w-8 h-8 rounded-full bg-brand/20 text-brand-light flex items-center justify-center shrink-0">
+                <Icon name="check-circle-2" className="w-5 h-5" />
+              </div>
+              <p className="text-sm text-white font-medium">{toast.message}</p>
+            </div>
+          )}
+
+          {/* Main View Router */}
+          {appMode === 'dashboard' ? (
+            isAuthenticated ? (
+              <OwnerDashboard
+                leads={leads}
+                setLeads={setLeads}
+                currentUser={currentUser}
+                onLogout={() => setIsAuthenticated(false)}
+                lastSyncTime={lastSyncTime}
+                setLastSyncTime={setLastSyncTime}
+                triggerToast={triggerToast}
+              />
+            ) : (
+              <LoginScreen
+                onLogin={(user) => {
+                  setCurrentUser(user);
+                  setIsAuthenticated(true);
+                  triggerToast(`Welcome back, ${user.name}`);
+                }}
+              />
+            )
+          ) : (
+            <PublicWebsite onSubmitLead={addNewLead} />
+          )}
+
+          {showBlueprint && <ArchitectureModal onClose={() => setShowBlueprint(false)} />}
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // PART 3: OWNER DASHBOARD (/dashboard)
+    // =========================================================================
+    function LoginScreen({ onLogin }) {
+      const [email, setEmail] = useState('owner@4ueducation.com');
+      const [password, setPassword] = useState('••••••••••••');
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        onLogin({
+          name: email.includes('owner') ? '4U Managing Director' : 'Nusrat Jahan (Counselor)',
+          email,
+          role: email.includes('owner') ? 'OWNER' : 'COUNSELOR'
+        });
+      };
+
+      return (
+        <div className="flex-1 flex items-center justify-center p-6">
+          <div className="glass-card w-full max-w-md p-8 rounded-2xl shadow-card">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-11 h-11 rounded-2xl bg-brand flex items-center justify-center font-display font-extrabold text-xl text-white shadow-glow">
+                4U
+              </div>
+              <div>
+                <h1 className="font-display font-bold text-xl text-white">4U Education CRM</h1>
+                <p className="text-xs text-slate-400">Owner & Counselor Portal</p>
+              </div>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">Work Email</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#0B0F1A] border border-white/10 text-sm text-white focus:outline-none focus:border-brand"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1.5">Password</label>
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#0B0F1A] border border-white/10 text-sm text-white focus:outline-none focus:border-brand"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full py-3 rounded-xl bg-brand hover:bg-brand-light text-white font-semibold text-sm shadow-glow transition"
+              >
+                Sign In to Dashboard
+              </button>
+            </form>
+            <p className="mt-4 text-center text-xs text-slate-500">
+              JWT stored in httpOnly secure cookie • Role-based access
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    function OwnerDashboard({ leads, setLeads, currentUser, onLogout, lastSyncTime, setLastSyncTime, triggerToast }) {
+      const [activeTab, setActiveTab] = useState('overview');
+      const [selectedLead, setSelectedLead] = useState(null);
+      const [syncModalReport, setSyncModalReport] = useState(null);
+      const [isSyncing, setIsSyncing] = useState(false);
+
+      // Simulate POST /api/sheets/import + Gemini Clean Import
+      const handleGoogleSheetSync = () => {
+        setIsSyncing(true);
+        setTimeout(() => {
+          const syncedLead = {
+            id: `LD-${1000 + leads.length + 1}`,
+            fullName: 'Shafiqul Alam (Sheet Sync)',
+            phone: '+8801715554433',
+            email: 'shafiq.alam@gmail.com',
+            country: 'Bangladesh',
+            city: 'Rajshahi',
+            preferredLevel: 'Bachelor',
+            preferredProgram: 'BSc Cyber Security',
+            preferredUniversity: 'Asia Pacific University (APU)',
+            source: 'Google Sheet',
+            campaign: 'Live_Sheet_Row_148',
+            stage: 'NEW',
+            assignedTo: 'Unassigned',
+            notes: 'Normalized phone from 01715-554433 via Gemini Clean-Import.',
+            nextFollowUpAt: '2026-12-07',
+            createdAt: '2026-12-06',
+            extra: { ielts: '6.0', hscGpa: '4.75' },
+            activities: [
+              { id: Date.now(), type: 'SYNC', text: 'Imported via Google Sheets Service Account', user: 'Sheets Cron', time: 'Just now' }
+            ]
+          };
+
+          // Deduplicate check by phone
+          const exists = leads.some(l => l.phone === syncedLead.phone);
+          if (!exists) {
+            setLeads(prev => [syncedLead, ...prev]);
+          }
+          setIsSyncing(false);
+          setLastSyncTime('Just now (Synced via Service Account)');
+          setSyncModalReport({
+            created: exists ? 0 : 1,
+            updated: exists ? 1 : 4,
+            skipped: 2,
+            errors: 0,
+            aiNormalized: 3
+          });
+        }, 900);
+      };
+
+      const updateLead = (updated) => {
+        setLeads(prev => prev.map(l => (l.id === updated.id ? updated : l)));
+        if (selectedLead && selectedLead.id === updated.id) {
+          setSelectedLead(updated);
+        }
+      };
+
+      return (
+        <div className="flex-1 flex flex-col md:flex-row">
+          {/* Sidebar Navigation */}
+          <aside className="w-full md:w-64 bg-surface border-b md:border-b-0 md:border-r border-white/10 p-4 flex flex-col justify-between shrink-0">
+            <div>
+              <div className="flex items-center gap-3 px-2 mb-6">
+                <div className="w-9 h-9 rounded-xl bg-brand flex items-center justify-center font-display font-extrabold text-white shadow-glow">
+                  4U
+                </div>
+                <div>
+                  <div className="font-display font-bold text-sm text-white">4U Education</div>
+                  <div className="text-[11px] text-emerald-400 flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Sheets Connected
+                  </div>
+                </div>
+              </div>
+
+              <nav className="flex md:flex-col gap-1.5 overflow-x-auto pb-2 md:pb-0">
+                {[
+                  { id: 'overview', label: 'Overview', icon: 'bar-chart-3' },
+                  { id: 'leads', label: 'All Leads', icon: 'users', badge: leads.length },
+                  { id: 'pipeline', label: 'Kanban Pipeline', icon: 'kanban' },
+                  { id: 'settings', label: 'Settings & Mapping', icon: 'settings' }
+                ].map(item => (
+                  <button
+                    key={item.id}
+                    onClick={() => setActiveTab(item.id)}
+                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition whitespace-nowrap ${
+                      activeTab === item.id
+                        ? 'bg-brand text-white shadow-glow'
+                        : 'text-slate-400 hover:text-white hover:bg-white/5'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Icon name={item.icon} className="w-4 h-4" />
+                      {item.label}
+                    </span>
+                    {item.badge !== undefined && (
+                      <span className="ml-2 px-2 py-0.5 text-[11px] rounded-full bg-black/30 text-white">
+                        {item.badge}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </nav>
+            </div>
+
+            <div className="hidden md:block pt-4 border-t border-white/10">
+              <div className="px-2 mb-3">
+                <p className="text-xs font-semibold text-white truncate">{currentUser.name}</p>
+                <p className="text-[11px] text-slate-400">{currentUser.role}</p>
+              </div>
+              <button
+                onClick={onLogout}
+                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 transition"
+              >
+                <Icon name="log-out" className="w-4 h-4" /> Sign Out
+              </button>
+            </div>
+          </aside>
+
+          {/* Main Dashboard Workspace */}
+          <main className="flex-1 p-4 md:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
+            {/* Top Action Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+              <div>
+                <h1 className="font-display font-bold text-2xl text-white capitalize">{activeTab}</h1>
+                <p className="text-xs text-slate-400 mt-0.5">Last Google Sheet Sync: {lastSyncTime}</p>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <button
+                  onClick={handleGoogleSheetSync}
+                  disabled={isSyncing}
+                  className="px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-light text-white text-xs font-semibold shadow-glow flex items-center gap-2 transition disabled:opacity-60"
+                >
+                  <Icon name="refresh-cw" className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
+                  {isSyncing ? 'Syncing Sheet...' : 'Import from Google Sheet'}
+                </button>
+              </div>
+            </div>
+
+            {/* Banner reminding about Sheet Headers */}
+            <div className="mb-6 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2.5 text-amber-200">
+                <Icon name="table-properties" className="w-4 h-4 text-amber-400 shrink-0" />
+                <span>
+                  <strong>Sheet Mapping Status:</strong> Using placeholder column headers in <code className="bg-black/40 px-1.5 py-0.5 rounded">config/sheetMapping.js</code>. Reply with your Google Sheet's exact column headers to lock in live mapping.
+                </span>
+              </div>
+            </div>
+
+            {activeTab === 'overview' && (
+              <OverviewTab leads={leads} onSelectLead={setSelectedLead} />
+            )}
+            {activeTab === 'leads' && (
+              <LeadsTableTab leads={leads} setLeads={setLeads} onSelectLead={setSelectedLead} triggerToast={triggerToast} />
+            )}
+            {activeTab === 'pipeline' && (
+              <KanbanPipelineTab leads={leads} onUpdateLead={updateLead} onSelectLead={setSelectedLead} />
+            )}
+            {activeTab === 'settings' && (
+              <SettingsTab currentUser={currentUser} lastSyncTime={lastSyncTime} triggerToast={triggerToast} />
+            )}
+          </main>
+
+          {/* Lead Detail Drawer */}
+          {selectedLead && (
+            <LeadDetailDrawer
+              lead={selectedLead}
+              onClose={() => setSelectedLead(null)}
+              onUpdate={updateLead}
+              triggerToast={triggerToast}
+            />
+          )}
+
+          {/* Google Sheet Sync Report Modal */}
+          {syncModalReport && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+              <div className="glass-card w-full max-w-md p-6 rounded-2xl border border-white/15">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-display font-bold text-lg text-white flex items-center gap-2">
+                    <Icon name="sheet" className="w-5 h-5 text-emerald-400" />
+                    Google Sheets Sync Report
+                  </h3>
+                  <button onClick={() => setSyncModalReport(null)} className="text-slate-400 hover:text-white">
+                    <Icon name="x" className="w-5 h-5" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-3 mb-5">
+                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                    <div className="text-2xl font-bold text-emerald-400">{syncModalReport.created}</div>
+                    <div className="text-xs text-slate-300">New Leads Created</div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/20">
+                    <div className="text-2xl font-bold text-blue-400">{syncModalReport.updated}</div>
+                    <div className="text-xs text-slate-300">Upserted (Phone Match)</div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20">
+                    <div className="text-2xl font-bold text-purple-400">{syncModalReport.aiNormalized}</div>
+                    <div className="text-xs text-slate-300">AI Cleaned Rows</div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-white/5 border border-white/10">
+                    <div className="text-2xl font-bold text-slate-300">{syncModalReport.skipped}</div>
+                    <div className="text-xs text-slate-400">Skipped (Unchanged)</div>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setSyncModalReport(null)}
+                  className="w-full py-2.5 rounded-xl bg-brand text-white text-sm font-semibold"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    // --- OVERVIEW TAB (KPIs, Charts, Overdue Follow-ups, Ask AI) ---
+    function OverviewTab({ leads, onSelectLead }) {
+      const [aiQuestion, setAiQuestion] = useState('');
+      const [aiResponse, setAiResponse] = useState(null);
+      const [aiLoading, setAiLoading] = useState(false);
+
+      const stats = useMemo(() => {
+        const total = leads.length;
+        const enrolled = leads.filter(l => l.stage === 'ENROLLED').length;
+        const newThisWeek = leads.filter(l => l.createdAt >= '2026-11-30').length;
+        const conversion = total ? ((enrolled / total) * 100).toFixed(1) : 0;
+        const overdue = leads.filter(l => l.nextFollowUpAt < '2026-12-06' && !['ENROLLED', 'LOST'].includes(l.stage));
+
+        const byStage = STAGES.map(stage => ({
+          stage,
+          count: leads.filter(l => l.stage === stage).length
+        }));
+
+        const sources = ['Google Sheet', 'Website Eligibility', 'Website Contact', 'Website Apply'];
+        const bySource = sources.map(src => ({
+          source: src,
+          count: leads.filter(l => l.source === src).length
+        }));
+
+        return { total, enrolled, newThisWeek, conversion, overdue, byStage, bySource };
+      }, [leads]);
+
+      // Safe Whitelisted Ask-AI Simulator (POST /api/ai/ask)
+      const handleAskAi = (e) => {
+        e.preventDefault();
+        if (!aiQuestion.trim()) return;
+        setAiLoading(true);
+        setTimeout(() => {
+          const q = aiQuestion.toLowerCase();
+          if (q.includes('overdue') || q.includes('follow')) {
+            setAiResponse({
+              intent: 'OVERDUE_FOLLOWUPS',
+              summary: `You currently have ${stats.overdue.length} leads with overdue follow-ups requiring immediate counselor attention.`,
+              rows: stats.overdue.map(l => ({ Name: l.fullName, Phone: l.phone, Stage: l.stage, Due: l.nextFollowUpAt }))
+            });
+          } else if (q.includes('source') || q.includes('sheet')) {
+            setAiResponse({
+              intent: 'COUNTS_BY_SOURCE',
+              summary: 'Here is the breakdown of lead acquisition channels across your CRM:',
+              rows: stats.bySource.map(s => ({ Channel: s.source, Leads: s.count }))
+            });
+          } else {
+            setAiResponse({
+              intent: 'COUNTS_BY_STAGE',
+              summary: `Out of ${stats.total} active leads, ${stats.enrolled} are enrolled (${stats.conversion}% conversion). Here is the pipeline distribution:`,
+              rows: stats.byStage.filter(s => s.count > 0).map(s => ({ Stage: s.stage, Count: s.count }))
+            });
+          }
+          setAiLoading(false);
+        }, 500);
+      };
+
+      return (
+        <div className="space-y-6">
+          {/* KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              { label: 'Total Active Leads', value: stats.total, sub: '+18% vs last month', icon: 'users', color: 'text-blue-400' },
+              { label: 'New This Week', value: stats.newThisWeek, sub: 'Synced & Web Forms', icon: 'user-plus', color: 'text-cyan-400' },
+              { label: 'Enrolled Students', value: stats.enrolled, sub: 'Fall / Winter Intake', icon: 'graduation-cap', color: 'text-emerald-400' },
+              { label: 'Conversion Rate', value: `${stats.conversion}%`, sub: 'Lead to Enrollment', icon: 'trending-up', color: 'text-purple-400' }
+            ].map((kpi, idx) => (
+              <div key={idx} className="glass-card p-5 rounded-2xl">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-xs font-medium text-slate-400">{kpi.label}</span>
+                  <div className={`p-2 rounded-xl bg-white/5 ${kpi.color}`}>
+                    <Icon name={kpi.icon} className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className="font-display font-extrabold text-3xl text-white">{kpi.value}</div>
+                <div className="text-[11px] text-slate-400 mt-1">{kpi.sub}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Ask AI Box (Gemini Safe Whitelisted Analytics) */}
+          <div className="glass-card p-6 rounded-2xl border border-brand/30 bg-gradient-to-r from-[#121826] to-[#1256d4]/10">
+            <div className="flex items-center gap-2 mb-3">
+              <Icon name="sparkles" className="w-5 h-5 text-brand-light" />
+              <h2 className="font-display font-bold text-base text-white">Ask 4U AI (Gemini Analytics)</h2>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-brand/20 text-brand-light border border-brand/30">
+                Safe Whitelisted Queries
+              </span>
+            </div>
+            <form onSubmit={handleAskAi} className="flex flex-col sm:flex-row gap-2.5">
+              <input
+                type="text"
+                placeholder='Ask e.g. "Which leads have overdue follow-ups?" or "Show leads by source"'
+                value={aiQuestion}
+                onChange={(e) => setAiQuestion(e.target.value)}
+                className="flex-1 px-4 py-2.5 rounded-xl bg-[#0B0F1A] border border-white/10 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-brand"
+              />
+              <button
+                type="submit"
+                disabled={aiLoading}
+                className="px-5 py-2.5 rounded-xl bg-brand hover:bg-brand-light text-white text-sm font-semibold shadow-glow transition shrink-0"
+              >
+                {aiLoading ? 'Analyzing...' : 'Ask Gemini'}
+              </button>
+            </form>
+
+            {aiResponse && (
+              <div className="mt-4 p-4 rounded-xl bg-[#0B0F1A]/90 border border-white/10">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-sm text-slate-200">{aiResponse.summary}</p>
+                  <span className="text-[10px] font-mono text-slate-500">{aiResponse.intent}</span>
+                </div>
+                <div className="overflow-x-auto mt-2">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-white/10 text-slate-400">
+                        {aiResponse.rows[0] && Object.keys(aiResponse.rows[0]).map(k => (
+                          <th key={k} className="py-1.5 pr-4">{k}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {aiResponse.rows.map((r, i) => (
+                        <tr key={i} className="border-b border-white/5 text-slate-200">
+                          {Object.values(r).map((val, j) => (
+                            <td key={j} className="py-1.5 pr-4">{val}</td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Charts Grid: Pipeline Distribution + Source Breakdown */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Leads by Stage Bar/Donut Visualization */}
+            <div className="glass-card p-6 rounded-2xl">
+              <h3 className="font-display font-bold text-base text-white mb-4">Pipeline Distribution by Stage</h3>
+              <div className="space-y-3">
+                {stats.byStage.map(item => {
+                  const pct = stats.total ? Math.round((item.count / stats.total) * 100) : 0;
+                  return (
+                    <div key={item.stage}>
+                      <div className="flex justify-between text-xs mb-1">
+                        <span className="font-medium text-slate-300">{item.stage}</span>
+                        <span className="text-slate-400">{item.count} ({pct}%)</span>
+                      </div>
+                      <div className="w-full h-2 rounded-full bg-white/5 overflow-hidden">
+                        <div className="h-full bg-brand rounded-full transition-all duration-500" style={{ width: `${pct}%` }}></div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Leads by Source & Counselor Leaderboard */}
+            <div className="space-y-6">
+              <div className="glass-card p-6 rounded-2xl">
+                <h3 className="font-display font-bold text-base text-white mb-4">Leads by Acquisition Source</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {stats.bySource.map(s => (
+                    <div key={s.source} className="p-3.5 rounded-xl bg-[#0B0F1A] border border-white/5 flex items-center justify-between">
+                      <span className="text-xs text-slate-300">{s.source}</span>
+                      <span className="font-display font-bold text-lg text-brand-light">{s.count}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="glass-card p-6 rounded-2xl">
+                <h3 className="font-display font-bold text-base text-white mb-3">Counselor Leaderboard</h3>
+                <div className="space-y-2.5 text-xs">
+                  {[
+                    { name: 'Nusrat Jahan', active: 3, offers: 2, rate: '92%' },
+                    { name: 'Tariqul Islam', active: 2, offers: 1, rate: '88%' }
+                  ].map(c => (
+                    <div key={c.name} className="flex items-center justify-between p-3 rounded-xl bg-white/5">
+                      <div className="font-semibold text-white">{c.name}</div>
+                      <div className="flex items-center gap-4 text-slate-300">
+                        <span>Active: <strong>{c.active}</strong></span>
+                        <span>Offers/Enrolled: <strong className="text-emerald-400">{c.offers}</strong></span>
+                        <span className="px-2 py-0.5 rounded bg-brand/20 text-brand-light">{c.rate} SLA</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Overdue Follow-ups Table */}
+          <div className="glass-card p-6 rounded-2xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-display font-bold text-base text-white flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                Overdue Follow-Ups ({stats.overdue.length})
+              </h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-white/10 text-slate-400">
+                    <th className="py-2.5 px-3">Student</th>
+                    <th className="py-2.5 px-3">Phone</th>
+                    <th className="py-2.5 px-3">University</th>
+                    <th className="py-2.5 px-3">Stage</th>
+                    <th className="py-2.5 px-3">Due Date</th>
+                    <th className="py-2.5 px-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {stats.overdue.map(lead => (
+                    <tr key={lead.id} className="border-b border-white/5 hover:bg-white/5">
+                      <td className="py-3 px-3 font-semibold text-white">{lead.fullName}</td>
+                      <td className="py-3 px-3 text-slate-300">{lead.phone}</td>
+                      <td className="py-3 px-3 text-slate-300">{lead.preferredUniversity}</td>
+                      <td className="py-3 px-3">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] border ${STAGE_COLORS[lead.stage]}`}>
+                          {lead.stage}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-rose-400 font-medium">{lead.nextFollowUpAt}</td>
+                      <td className="py-3 px-3 text-right">
+                        <button
+                          onClick={() => onSelectLead(lead)}
+                          className="px-3 py-1 rounded-lg bg-brand/20 hover:bg-brand text-brand-light hover:text-white transition"
+                        >
+                          Open
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- LEADS TABLE TAB ---
+    function LeadsTableTab({ leads, setLeads, onSelectLead, triggerToast }) {
+      const [search, setSearch] = useState('');
+      const [stageFilter, setStageFilter] = useState('ALL');
+      const [selectedIds, setSelectedIds] = useState([]);
+
+      const filtered = useMemo(() => {
+        return leads.filter(l => {
+          const matchesSearch =
+            l.fullName.toLowerCase().includes(search.toLowerCase()) ||
+            l.phone.includes(search) ||
+            (l.preferredUniversity || '').toLowerCase().includes(search.toLowerCase());
+          const matchesStage = stageFilter === 'ALL' || l.stage === stageFilter;
+          return matchesSearch && matchesStage;
+        });
+      }, [leads, search, stageFilter]);
+
+      const exportCsv = () => {
+        const headers = ['ID,FullName,Phone,Email,Level,University,Stage,Source,AssignedTo'];
+        const rows = filtered.map(l =>
+          [l.id, `"${l.fullName}"`, l.phone, l.email, l.preferredLevel, `"${l.preferredUniversity}"`, l.stage, l.source, l.assignedTo].join(',')
+        );
+        const blob = new Blob([headers.concat(rows).join('\n')], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `4u-education-leads-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        triggerToast(`Exported ${filtered.length} leads to CSV`);
+      };
+
+      const bulkAssign = (counselor) => {
+        setLeads(prev => prev.map(l => (selectedIds.includes(l.id) ? { ...l, assignedTo: counselor } : l)));
+        triggerToast(`Assigned ${selectedIds.length} leads to ${counselor}`);
+        setSelectedIds([]);
+      };
+
+      return (
+        <div className="glass-card p-6 rounded-2xl space-y-4">
+          <div className="flex flex-col md:flex-row gap-3 justify-between">
+            <div className="flex flex-1 gap-3">
+              <div className="relative flex-1 max-w-md">
+                <input
+                  type="text"
+                  placeholder="Search name, phone (+880...), or university..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="w-full pl-9 pr-4 py-2 rounded-xl bg-[#0B0F1A] border border-white/10 text-xs text-white focus:outline-none focus:border-brand"
+                />
+                <span className="absolute left-3 top-2.5 text-slate-500">
+                  <Icon name="search" className="w-4 h-4" />
+                </span>
+              </div>
+
+              <select
+                value={stageFilter}
+                onChange={(e) => setStageFilter(e.target.value)}
+                className="px-3 py-2 rounded-xl bg-[#0B0F1A] border border-white/10 text-xs text-white focus:outline-none focus:border-brand"
+              >
+                <option value="ALL">All Stages</option>
+                {STAGES.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {selectedIds.length > 0 && (
+                <select
+                  onChange={(e) => e.target.value && bulkAssign(e.target.value)}
+                  defaultValue=""
+                  className="px-3 py-2 rounded-xl bg-brand/20 border border-brand/40 text-xs text-brand-light font-semibold"
+                >
+                  <option value="" disabled>Bulk Assign ({selectedIds.length})...</option>
+                  <option value="Nusrat Jahan">Assign to Nusrat Jahan</option>
+                  <option value="Tariqul Islam">Assign to Tariqul Islam</option>
+                </select>
+              )}
+
+              <button
+                onClick={exportCsv}
+                className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-200 flex items-center gap-1.5"
+              >
+                <Icon name="download" className="w-3.5 h-3.5" /> Export CSV
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-white/10 text-slate-400">
+                  <th className="py-3 px-2 w-8">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.length === filtered.length && filtered.length > 0}
+                      onChange={(e) => setSelectedIds(e.target.checked ? filtered.map(l => l.id) : [])}
+                    />
+                  </th>
+                  <th className="py-3 px-3">Student</th>
+                  <th className="py-3 px-3">Program & University</th>
+                  <th className="py-3 px-3">Stage</th>
+                  <th className="py-3 px-3">Source</th>
+                  <th className="py-3 px-3">Counselor</th>
+                  <th className="py-3 px-3 text-right">Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map(lead => (
+                  <tr key={lead.id} className="border-b border-white/5 hover:bg-white/5 transition">
+                    <td className="py-3 px-2">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(lead.id)}
+                        onChange={(e) =>
+                          setSelectedIds(prev =>
+                            e.target.checked ? [...prev, lead.id] : prev.filter(id => id !== lead.id)
+                          )
+                        }
+                      />
+                    </td>
+                    <td className="py-3 px-3">
+                      <div className="font-semibold text-white">{lead.fullName}</div>
+                      <div className="text-slate-400 text-[11px]">{lead.phone} • {lead.city}</div>
+                    </td>
+                    <td className="py-3 px-3">
+                      <div className="text-slate-200">{lead.preferredUniversity}</div>
+                      <div className="text-slate-400 text-[11px]">{lead.preferredLevel} — {lead.preferredProgram}</div>
+                    </td>
+                    <td className="py-3 px-3">
+                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold border ${STAGE_COLORS[lead.stage]}`}>
+                        {lead.stage}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 text-slate-300">{lead.source}</td>
+                    <td className="py-3 px-3 text-slate-300">{lead.assignedTo}</td>
+                    <td className="py-3 px-3 text-right">
+                      <button
+                        onClick={() => onSelectLead(lead)}
+                        className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-brand text-slate-200 hover:text-white transition"
+                      >
+                        Manage
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    }
+
+    // --- KANBAN PIPELINE TAB (Drag & Drop between stages) ---
+    function KanbanPipelineTab({ leads, onUpdateLead, onSelectLead }) {
+      const [draggedLeadId, setDraggedLeadId] = useState(null);
+
+      const handleDrop = (targetStage) => {
+        if (!draggedLeadId) return;
+        const lead = leads.find(l => l.id === draggedLeadId);
+        if (lead && lead.stage !== targetStage) {
+          onUpdateLead({
+            ...lead,
+            stage: targetStage,
+            activities: [
+              { id: Date.now(), type: 'STAGE', text: `Moved stage from ${lead.stage} to ${targetStage}`, user: 'Owner', time: 'Just now' },
+              ...lead.activities
+            ]
+          });
+        }
+        setDraggedLeadId(null);
+      };
+
+      return (
+        <div className="flex gap-4 overflow-x-auto pb-4">
+          {STAGES.map(stage => {
+            const stageLeads = leads.filter(l => l.stage === stage);
+            return (
+              <div
+                key={stage}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => handleDrop(stage)}
+                className="w-72 shrink-0 glass-card rounded-2xl p-3.5 flex flex-col max-h-[75vh]"
+              >
+                <div className="flex items-center justify-between mb-3 px-1">
+                  <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${STAGE_COLORS[stage]}`}>
+                    {stage}
+                  </span>
+                  <span className="text-xs font-semibold text-slate-400">{stageLeads.length}</span>
+                </div>
+
+                <div className="space-y-2.5 overflow-y-auto flex-1 pr-1">
+                  {stageLeads.map(lead => (
+                    <div
+                      key={lead.id}
+                      draggable
+                      onDragStart={() => setDraggedLeadId(lead.id)}
+                      onClick={() => onSelectLead(lead)}
+                      className="p-3.5 rounded-xl bg-[#0B0F1A] border border-white/10 hover:border-brand/50 cursor-pointer transition space-y-2"
+                    >
+                      <div className="flex justify-between items-start">
+                        <div className="font-semibold text-sm text-white">{lead.fullName}</div>
+                        <span className="text-[10px] text-slate-500">{lead.id}</span>
+                      </div>
+                      <div className="text-xs text-brand-light truncate">{lead.preferredUniversity}</div>
+                      <div className="text-[11px] text-slate-400 truncate">{lead.preferredProgram}</div>
+                      <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[11px] text-slate-400">
+                        <span>{lead.assignedTo}</span>
+                        <span>{lead.phone}</span>
+                      </div>
+                    </div>
+                  ))}
+                  {stageLeads.length === 0 && (
+                    <div className="h-24 rounded-xl border border-dashed border-white/10 flex items-center justify-center text-xs text-slate-500">
+                      Drop lead here
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      );
+    }
+
+    // --- LEAD DETAIL DRAWER (Edit, Timeline, Gemini AI Summary & Lead Score) ---
+    function LeadDetailDrawer({ lead, onClose, onUpdate, triggerToast }) {
+      const [noteText, setNoteText] = useState('');
+      const [aiSummary, setAiSummary] = useState(null);
+      const [aiScore, setAiScore] = useState(null);
+      const [loadingAi, setLoadingAi] = useState(false);
+
+      const handleAddNote = (e) => {
+        e.preventDefault();
+        if (!noteText.trim()) return;
+        onUpdate({
+          ...lead,
+          notes: noteText,
+          activities: [
+            { id: Date.now(), type: 'NOTE', text: noteText, user: 'Owner', time: 'Just now' },
+            ...lead.activities
+          ]
+        });
+        setNoteText('');
+        triggerToast('Activity logged');
+      };
+
+      // Simulate POST /api/ai/summarize-lead/:id
+      const runAiSummary = () => {
+        setLoadingAi(true);
+        setTimeout(() => {
+          setAiSummary({
+            summary: `${lead.fullName} (${lead.city}) is targeting ${lead.preferredLevel} in ${lead.preferredProgram} at ${lead.preferredUniversity}. Currently in ${lead.stage} stage.`,
+            nextAction: lead.stage === 'NEW'
+              ? 'Call within 2 hours on WhatsApp to verify HSC/Bachelor transcripts and IELTS/MOI status.'
+              : 'Follow up on pending documents and confirm intake deposit timeline.'
+          });
+          setLoadingAi(false);
+        }, 450);
+      };
+
+      // Simulate POST /api/ai/score-lead/:id
+      const runAiScore = () => {
+        setLoadingAi(true);
+        setTimeout(() => {
+          const hasIelts = lead.extra?.ielts && lead.extra.ielts !== 'Pending';
+          const score = hasIelts ? 86 : 68;
+          setAiScore({
+            score,
+            reasons: [
+              hasIelts ? `Strong English profile (${lead.extra.ielts})` : 'Needs IELTS or MOI verification (+15 pts once confirmed)',
+              `Target university (${lead.preferredUniversity}) aligns with stated budget`,
+              `Active engagement from ${lead.source}`
+            ]
+          });
+          setLoadingAi(false);
+        }, 450);
+      };
+
+      return (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-xs">
+          <div className="w-full max-w-xl bg-surface border-l border-white/10 h-full overflow-y-auto p-6 flex flex-col justify-between">
+            <div className="space-y-6">
+              {/* Header */}
+              <div className="flex items-start justify-between border-b border-white/10 pb-4">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h2 className="font-display font-bold text-xl text-white">{lead.fullName}</h2>
+                    <span className="text-xs text-slate-400">({lead.id})</span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-1">{lead.phone} • {lead.email || 'No email'} • {lead.city}, {lead.country}</p>
+                </div>
+                <button onClick={onClose} className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300">
+                  <Icon name="x" className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Stage & Counselor Quick Controls */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">Pipeline Stage</label>
+                  <select
+                    value={lead.stage}
+                    onChange={(e) => onUpdate({ ...lead, stage: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-[#0B0F1A] border border-white/10 text-xs text-white"
+                  >
+                    {STAGES.map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">Assigned Counselor</label>
+                  <select
+                    value={lead.assignedTo}
+                    onChange={(e) => onUpdate({ ...lead, assignedTo: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-[#0B0F1A] border border-white/10 text-xs text-white"
+                  >
+                    <option value="Unassigned">Unassigned</option>
+                    <option value="Nusrat Jahan">Nusrat Jahan</option>
+                    <option value="Tariqul Islam">Tariqul Islam</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Gemini AI Copilot Actions */}
+              <div className="p-4 rounded-2xl bg-[#0B0F1A] border border-brand/30 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-brand-light flex items-center gap-1.5">
+                    <Icon name="sparkles" className="w-4 h-4" /> Gemini Lead Intelligence
+                  </span>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={runAiSummary}
+                      disabled={loadingAi}
+                      className="px-3 py-1.5 rounded-lg bg-brand/20 hover:bg-brand text-brand-light hover:text-white text-xs font-semibold transition"
+                    >
+                      AI Summary
+                    </button>
+                    <button
+                      onClick={runAiScore}
+                      disabled={loadingAi}
+                      className="px-3 py-1.5 rounded-lg bg-purple-500/20 hover:bg-purple-600 text-purple-300 hover:text-white text-xs font-semibold transition"
+                    >
+                      AI Score (0-100)
+                    </button>
+                  </div>
+                </div>
+
+                {aiSummary && (
+                  <div className="p-3 rounded-xl bg-white/5 text-xs space-y-1.5">
+                    <p className="text-slate-200">{aiSummary.summary}</p>
+                    <p className="text-emerald-400 font-medium">Suggested Next Action: {aiSummary.nextAction}</p>
+                  </div>
+                )}
+
+                {aiScore && (
+                  <div className="p-3 rounded-xl bg-white/5 text-xs space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-white">Conversion Readiness Score</span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">
+                        {aiScore.score} / 100
+                      </span>
+                    </div>
+                    <ul className="list-disc pl-4 text-slate-300 space-y-0.5">
+                      {aiScore.reasons.map((r, idx) => <li key={idx}>{r}</li>)}
+                    </ul>
+                  </div>
+                )}
+              </div>
+
+              {/* Academic & Extra Sheet Columns */}
+              <div className="p-4 rounded-2xl bg-white/5 space-y-2 text-xs">
+                <h4 className="font-semibold text-white">Academic & Sheet Metadata</h4>
+                <div className="grid grid-cols-2 gap-2 text-slate-300">
+                  <div>Level: <span className="text-white">{lead.preferredLevel}</span></div>
+                  <div>Program: <span className="text-white">{lead.preferredProgram}</span></div>
+                  <div>University: <span className="text-white">{lead.preferredUniversity}</span></div>
+                  <div>Next Follow-Up: <span className="text-amber-300">{lead.nextFollowUpAt}</span></div>
+                  {lead.extra && Object.entries(lead.extra).map(([k, v]) => (
+                    <div key={k} className="capitalize">{k}: <span className="text-white">{v}</span></div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Add Note & Activity Timeline */}
+              <div className="space-y-3">
+                <h4 className="font-semibold text-xs text-white">Log Call / WhatsApp / Note</h4>
+                <form onSubmit={handleAddNote} className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Add counselor note or call summary..."
+                    value={noteText}
+                    onChange={(e) => setNoteText(e.target.value)}
+                    className="flex-1 px-3.5 py-2 rounded-xl bg-[#0B0F1A] border border-white/10 text-xs text-white"
+                  />
+                  <button type="submit" className="px-4 py-2 rounded-xl bg-brand text-white text-xs font-semibold">
+                    Save
+                  </button>
+                </form>
+
+                <div className="space-y-2 pt-2">
+                  {lead.activities.map(act => (
+                    <div key={act.id} className="p-3 rounded-xl bg-[#0B0F1A] border border-white/5 text-xs">
+                      <div className="flex justify-between text-slate-400 text-[11px] mb-1">
+                        <span className="font-semibold text-brand-light">{act.user}</span>
+                        <span>{act.time}</span>
+                      </div>
+                      <p className="text-slate-200">{act.text}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-4 mt-6 border-t border-white/10 flex justify-between items-center">
+              <a
+                href={`https://wa.me/${lead.phone.replace(/[^0-9]/g, '')}`}
+                target="_blank"
+                rel="noreferrer"
+                className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-2"
+              >
+                <Icon name="message-circle" className="w-4 h-4" /> Open WhatsApp Chat
+              </a>
+              <button onClick={onClose} className="px-4 py-2.5 rounded-xl bg-white/10 text-xs text-white">
+                Close Drawer
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // --- SETTINGS TAB (Users, Sheet Mapping View, Cron Status) ---
+    function SettingsTab({ currentUser, lastSyncTime, triggerToast }) {
+      return (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="glass-card p-6 rounded-2xl space-y-4">
+            <h3 className="font-display font-bold text-base text-white">Team & Roles ({currentUser.role})</h3>
+            <div className="space-y-2.5 text-xs">
+              {[
+                { name: '4U Managing Director', email: 'owner@4ueducation.com', role: 'OWNER' },
+                { name: 'Nusrat Jahan', email: 'nusrat@4ueducation.com', role: 'COUNSELOR' },
+                { name: 'Tariqul Islam', email: 'tariqul@4ueducation.com', role: 'COUNSELOR' }
+              ].map(u => (
+                <div key={u.email} className="p-3.5 rounded-xl bg-[#0B0F1A] border border-white/5 flex items-center justify-between">
+                  <div>
+                    <div className="font-semibold text-white">{u.name}</div>
+                    <div className="text-slate-400">{u.email}</div>
+                  </div>
+                  <span className={`px-2.5 py-1 rounded-lg font-bold ${u.role === 'OWNER' ? 'bg-brand/20 text-brand-light' : 'bg-white/10 text-slate-300'}`}>
+                    {u.role}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <button
+              onClick={() => triggerToast('Counselor invite link copied to clipboard')}
+              className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white"
+            >
+              + Invite Counselor
+            </button>
+          </div>
+
+          <div className="glass-card p-6 rounded-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display font-bold text-base text-white">Google Sheet Column Mapping</h3>
+              <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300">Placeholder Active</span>
+            </div>
+            <p className="text-xs text-slate-400">
+              Auto-sync cron runs every 15 minutes. Last sync: <span className="text-white">{lastSyncTime}</span>.
+            </p>
+            <div className="bg-[#0B0F1A] p-4 rounded-xl border border-white/10 font-mono text-xs text-slate-300 space-y-1">
+              <div>fullName &larr; "Student Name"</div>
+              <div>phone &larr; "Phone / WhatsApp" (Deduplicated)</div>
+              <div>preferredUniversity &larr; "Preferred University"</div>
+              <div>preferredProgram &larr; "Preferred Course"</div>
+              <div>stage &larr; "Status"</div>
+              <div className="text-slate-500">// Unmapped columns saved safely in Lead.extra (JSONB)</div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // =========================================================================
+    // PART 1: PUBLIC MARKETING WEBSITE (/)
+    // =========================================================================
+    function PublicWebsite({ onSubmitLead }) {
+      const [page, setPage] = useState('home'); // home, universities, programs, blog, contact
+      const [selectedUni, setSelectedUni] = useState(null);
+      const [selectedPost, setSelectedPost] = useState(null);
+
+      // University Finder Filters
+      const [cityFilter, setCityFilter] = useState('ALL');
+      const [levelFilter, setLevelFilter] = useState('ALL');
+
+      // Eligibility Checker State
+      const [eligLevel, setEligLevel] = useState('Bachelor');
+      const [eligGpa, setEligGpa] = useState('3.2');
+      const [eligIelts, setEligIelts] = useState('6.0');
+      const [eligResults, setEligResults] = useState(null);
+      const [shortlistPhone, setShortlistPhone] = useState('');
+      const [shortlistName, setShortlistName] = useState('');
+
+      // Contact/Apply Form State
+      const [formState, setFormState] = useState({
+        fullName: '',
+        phone: '',
+        email: '',
+        preferredLevel: 'Bachelor',
+        preferredProgram: '',
+        city: 'Dhaka',
+        message: ''
+      });
+      const [submittedSuccess, setSubmittedSuccess] = useState(false);
+
+      const handleCheckEligibility = (e) => {
+        e.preventDefault();
+        const gpaNum = parseFloat(eligGpa) || 2.5;
+        const ieltsNum = parseFloat(eligIelts) || 5.5;
+        const matches = UNIVERSITIES.filter(
+          u => u.levels.includes(eligLevel) && gpaNum >= u.minGpa && ieltsNum >= u.minIelts
+        );
+        setEligResults(matches.length ? matches : UNIVERSITIES.slice(0, 2));
+      };
+
+      const handleSendShortlist = (e) => {
+        e.preventDefault();
+        if (!shortlistName || !shortlistPhone) return;
+        onSubmitLead({
+          fullName: shortlistName,
+          phone: shortlistPhone,
+          preferredLevel: eligLevel,
+          preferredUniversity: eligResults.map(u => u.name).slice(0, 2).join(', '),
+          source: 'Website Eligibility',
+          message: `Eligibility Tool: GPA ${eligGpa}, IELTS ${eligIelts}`,
+          extra: { gpa: eligGpa, ielts: eligIelts }
+        });
+        setShortlistName('');
+        setShortlistPhone('');
+      };
+
+      const handleApplySubmit = (e) => {
+        e.preventDefault();
+        onSubmitLead({
+          ...formState,
+          source: 'Website Apply'
+        });
+        setSubmittedSuccess(true);
+      };
+
+      const filteredUniversities = UNIVERSITIES.filter(u => {
+        const cityOk = cityFilter === 'ALL' || u.city.includes(cityFilter);
+        const levelOk = levelFilter === 'ALL' || u.levels.includes(levelFilter);
+        return cityOk && levelOk;
+      });
+
+      return (
+        <div className="flex-1 flex flex-col">
+          {/* Public Navbar */}
+          <header className="border-b border-white/10 bg-[#0B0F1A]/90 backdrop-blur-md sticky top-9 z-30">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+              <button onClick={() => { setPage('home'); setSelectedUni(null); }} className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-brand flex items-center justify-center font-display font-extrabold text-white shadow-glow">
+                  4U
+                </div>
+                <span className="font-display font-bold text-lg text-white">4U Education</span>
+              </button>
+
+              <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+                {[
+                  { id: 'home', label: 'Home' },
+                  { id: 'universities', label: 'Universities' },
+                  { id: 'programs', label: 'Programs' },
+                  { id: 'blog', label: 'Blog & Visa Guide' }
+                ].map(item => (
+                  <button
+                    key={item.id}
+                    onClick={() => { setPage(item.id); setSelectedUni(null); setSelectedPost(null); }}
+                    className={`hover:text-white transition ${page === item.id ? 'text-brand-light font-semibold' : ''}`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </nav>
+
+              <button
+                onClick={() => { setPage('contact'); setSubmittedSuccess(false); }}
+                className="px-4 py-2 rounded-xl bg-brand hover:bg-brand-light text-white text-xs sm:text-sm font-semibold shadow-glow transition"
+              >
+                Free Consultation
+              </button>
+            </div>
+          </header>
+
+          {/* PAGE: HOME */}
+          {page === 'home' && (
+            <div className="space-y-20 pb-20">
+              {/* Hero Section */}
+              <section className="relative pt-14 pb-10 px-4 sm:px-6 max-w-7xl mx-auto">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                  <div className="lg:col-span-7 space-y-6">
+                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand/15 border border-brand/30 text-brand-light text-xs font-semibold">
+                      <Icon name="award" className="w-4 h-4" /> Official Malaysian University Admission Partner in Bangladesh
+                    </div>
+                    <h1 className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl text-white leading-tight">
+                      Your Gateway to <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300">Top Malaysian Universities</span>
+                    </h1>
+                    <p className="text-slate-300 text-base sm:text-lg max-w-2xl leading-relaxed">
+                      From university selection and up to 50% merit scholarships to 100% EMGS student visa guidance—4U Education turns your study abroad dream into reality.
+                    </p>
+                    <div className="flex flex-wrap gap-3 pt-2">
+                      <button
+                        onClick={() => { setPage('contact'); setSubmittedSuccess(false); }}
+                        className="px-6 py-3.5 rounded-2xl bg-brand hover:bg-brand-light text-white font-semibold text-sm shadow-glow transition"
+                      >
+                        Apply for 2026/2027 Intake
+                      </button>
+                      <button
+                        onClick={() => setPage('universities')}
+                        className="px-6 py-3.5 rounded-2xl glass-card hover:bg-white/10 text-white font-semibold text-sm transition"
+                      >
+                        Explore 27+ Universities
+                      </button>
+                    </div>
+
+                    {/* Stats Bar */}
+                    <div className="grid grid-cols-3 gap-4 pt-6 border-t border-white/10 max-w-lg">
+                      <div>
+                        <div className="font-display font-extrabold text-2xl sm:text-3xl text-white">500+</div>
+                        <div className="text-xs text-slate-400">Students Placed</div>
+                      </div>
+                      <div>
+                        <div className="font-display font-extrabold text-2xl sm:text-3xl text-brand-light">27+</div>
+                        <div className="text-xs text-slate-400">Partner Universities</div>
+                      </div>
+                      <div>
+                        <div className="font-display font-extrabold text-2xl sm:text-3xl text-emerald-400">98%</div>
+                        <div className="text-xs text-slate-400">EMGS Visa Success</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Interactive Tool (a): Instant Eligibility Checker */}
+                  <div className="lg:col-span-5">
+                    <div className="glass-card p-6 sm:p-7 rounded-2xl border border-brand/30 shadow-card">
+                      <h2 className="font-display font-bold text-xl text-white mb-1">Instant Eligibility Checker</h2>
+                      <p className="text-xs text-slate-400 mb-5">Check which Malaysian universities match your GPA & IELTS in 10 seconds.</p>
+
+                      <form onSubmit={handleCheckEligibility} className="space-y-4">
+                        <div>
+                          <label className="block text-xs font-medium text-slate-300 mb-1">Preferred Study Level</label>
+                          <select
+                            value={eligLevel}
+                            onChange={(e) => setEligLevel(e.target.value)}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F1A] border border-white/10 text-sm text-white"
+                          >
+                            <option value="Foundation">Foundation / Diploma</option>
+                            <option value="Bachelor">Bachelor's Degree</option>
+                            <option value="Master">Master's Degree</option>
+                            <option value="PhD">PhD / Doctorate</option>
+                          </select>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-medium text-slate-300 mb-1">GPA / CGPA (out of 4.0/5.0)</label>
+                            <input
+                              type="number"
+                              step="0.1"
+                              value={eligGpa}
+                              onChange={(e) => setEligGpa(e.target.value)}
+                              className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F1A] border border-white/10 text-sm text-white"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-slate-300 mb-1">IELTS Score (or 5.5 for MOI)</label>
+                            <input
+                              type="number"
+                              step="0.5"
+                              value={eligIelts}
+                              onChange={(e) => setEligIelts(e.target.value)}
+                              className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F1A] border border-white/10 text-sm text-white"
+                            />
+                          </div>
+                        </div>
+
+                        <button
+                          type="submit"
+                          className="w-full py-3 rounded-xl bg-brand hover:bg-brand-light text-white font-semibold text-sm shadow-glow transition"
+                        >
+                          Check Eligible Universities
+                        </button>
+                      </form>
+
+                      {eligResults && (
+                        <div className="mt-5 pt-4 border-t border-white/10 space-y-3">
+                          <div className="text-xs font-semibold text-emerald-400">
+                            You qualify for {eligResults.length} top universities:
+                          </div>
+                          <div className="space-y-2 max-h-36 overflow-y-auto">
+                            {eligResults.map(u => (
+                              <div key={u.id} className="p-2.5 rounded-xl bg-[#0B0F1A] border border-white/10 flex justify-between items-center text-xs">
+                                <span className="font-semibold text-white">{u.name}</span>
+                                <span className="text-brand-light">{u.tuitionRange}</span>
+                              </div>
+                            ))}
+                          </div>
+
+                          {/* "Get my shortlist" Lead Capture POST to /api/leads */}
+                          <form onSubmit={handleSendShortlist} className="pt-2 space-y-2">
+                            <p className="text-[11px] text-slate-300 font-medium">Get this full scholarship shortlist on WhatsApp:</p>
+                            <div className="grid grid-cols-2 gap-2">
+                              <input
+                                type="text"
+                                required
+                                placeholder="Your Name"
+                                value={shortlistName}
+                                onChange={(e) => setShortlistName(e.target.value)}
+                                className="px-3 py-2 rounded-xl bg-[#0B0F1A] border border-white/10 text-xs text-white"
+                              />
+                              <input
+                                type="tel"
+                                required
+                                placeholder="WhatsApp (+8801...)"
+                                value={shortlistPhone}
+                                onChange={(e) => setShortlistPhone(e.target.value)}
+                                className="px-3 py-2 rounded-xl bg-[#0B0F1A] border border-white/10 text-xs text-white"
+                              />
+                            </div>
+                            <button type="submit" className="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
+                              Get My Shortlist (24h Reply)
+                            </button>
+                          </form>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              {/* Featured Universities */}
+              <section className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                  <div>
+                    <h2 className="font-display font-bold text-3xl text-white">Featured Malaysian Universities</h2>
+                    <p className="text-sm text-slate-400 mt-1">QS-ranked institutions offering dual UK/Australian degrees and merit scholarships.</p>
+                  </div>
+                  <button onClick={() => setPage('universities')} className="text-sm font-semibold text-brand-light hover:underline">
+                    View All Universities &rarr;
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {UNIVERSITIES.slice(0, 3).map(uni => (
+                    <div key={uni.id} className="glass-card glass-card-hover rounded-2xl overflow-hidden flex flex-col transition">
+                      <img src={uni.image} alt={uni.name} loading="lazy" className="h-44 w-full object-cover" />
+                      <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                        <div>
+                          <div className="text-[11px] font-semibold text-brand-light mb-1">{uni.ranking}</div>
+                          <h3 className="font-display font-bold text-lg text-white">{uni.name}</h3>
+                          <p className="text-xs text-slate-400 mt-1">{uni.city} • Tuition: {uni.tuitionRange}</p>
+                        </div>
+                        <div className="pt-3 border-t border-white/10 flex items-center justify-between">
+                          <span className="text-[11px] text-emerald-400 font-medium">{uni.scholarship}</span>
+                          <button
+                            onClick={() => { setSelectedUni(uni); setPage('universities'); }}
+                            className="text-xs font-semibold text-white bg-white/10 hover:bg-brand px-3 py-1.5 rounded-lg transition"
+                          >
+                            Details
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              {/* Why Study in Malaysia + 4-Step Process */}
+              <section className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-2 gap-10">
+                <div className="glass-card p-8 rounded-2xl space-y-5">
+                  <h2 className="font-display font-bold text-2xl text-white">Why Study in Malaysia?</h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                    {[
+                      { title: '60% Lower Costs', desc: 'World-class tuition & Kuala Lumpur living costs under $350/month.' },
+                      { title: 'UK & Australian Dual Degrees', desc: 'Graduate with degrees from Lancaster, Monash, or Staffordshire.' },
+                      { title: 'Fast EMGS Visa (4-6 Weeks)', desc: 'Streamlined digital eVAL processing with zero embassy interview hassle.' },
+                      { title: 'Safe & Halal-Friendly', desc: 'Welcoming multicultural environment just a 3.5-hour direct flight from Dhaka.' }
+                    ].map(item => (
+                      <div key={item.title} className="p-4 rounded-xl bg-[#0B0F1A] border border-white/5">
+                        <div className="font-bold text-sm text-white mb-1">{item.title}</div>
+                        <p className="text-slate-400 leading-relaxed">{item.desc}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="glass-card p-8 rounded-2xl space-y-5">
+                  <h2 className="font-display font-bold text-2xl text-white">Our 4-Step Admission Process</h2>
+                  <div className="space-y-3">
+                    {[
+                      { step: '01', title: 'Free Profile Evaluation', desc: 'Share your academic transcripts for instant university & scholarship matching.' },
+                      { step: '02', title: 'Offer Letter Processing', desc: 'We submit your application directly to university admissions within 48 hours.' },
+                      { step: '03', title: 'EMGS eVAL & Visa Approval', desc: 'Complete medical screening and receive your official Malaysian eVAL.' },
+                      { step: '04', title: 'Pre-Departure & Airport Pickup', desc: 'Accommodation booking and KLIA airport reception arranged by our KL team.' }
+                    ].map(s => (
+                      <div key={s.step} className="flex items-start gap-4 p-3.5 rounded-xl bg-[#0B0F1A] border border-white/5">
+                        <span className="font-display font-extrabold text-lg text-brand-light">{s.step}</span>
+                        <div>
+                          <div className="font-bold text-sm text-white">{s.title}</div>
+                          <p className="text-xs text-slate-400">{s.desc}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+
+              {/* Testimonials & FAQ */}
+              <section className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-2 gap-10">
+                <div className="space-y-4">
+                  <h2 className="font-display font-bold text-2xl text-white">Student Success Stories</h2>
+                  {[
+                    { name: 'Rafiul Karim (Dhaka -> UTM)', quote: '4U Education handled my MSc Data Science admission and EMGS visa smoothly. Zero hidden charges and constant WhatsApp updates!' },
+                    { name: 'Tahmid Hasan (Chittagong -> APU)', quote: 'Got a 30% merit scholarship at APU thanks to my counselor’s guidance on my SOP and documents.' }
+                  ].map(t => (
+                    <div key={t.name} className="glass-card p-5 rounded-2xl space-y-2">
+                      <p className="text-sm text-slate-200 italic">"{t.quote}"</p>
+                      <div className="text-xs font-bold text-brand-light">{t.name}</div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-4">
+                  <h2 className="font-display font-bold text-2xl text-white">Frequently Asked Questions</h2>
+                  {[
+                    { q: 'Can I apply without IELTS?', a: 'Yes! Many partner universities accept a Medium of Instruction (MOI) certificate or offer an online English placement test.' },
+                    { q: 'How much bank solvency is required?', a: 'Typically $6,000 - $8,000 USD equivalent in a 1-month bank statement depending on the university.' },
+                    { q: 'Do you charge any file opening fees?', a: 'No, initial counseling and university offer letter applications are 100% free.' }
+                  ].map(f => (
+                    <div key={f.q} className="glass-card p-5 rounded-2xl">
+                      <div className="font-bold text-sm text-white mb-1">{f.q}</div>
+                      <p className="text-xs text-slate-400">{f.a}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+          )}
+
+          {/* PAGE: UNIVERSITIES (Finder + Detail) */}
+          {page === 'universities' && (
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 space-y-8 w-full">
+              {selectedUni ? (
+                <div className="glass-card p-8 rounded-2xl space-y-6">
+                  <button onClick={() => setSelectedUni(null)} className="text-xs text-brand-light font-semibold">
+                    &larr; Back to All Universities
+                  </button>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+                    <img src={selectedUni.image} alt={selectedUni.name} className="rounded-2xl h-64 w-full object-cover" />
+                    <div className="space-y-4">
+                      <span className="px-3 py-1 rounded-full bg-brand/20 text-brand-light text-xs font-semibold">{selectedUni.ranking}</span>
+                      <h1 className="font-display font-bold text-3xl text-white">{selectedUni.name}</h1>
+                      <p className="text-sm text-slate-300">Location: {selectedUni.city} • Annual Tuition: {selectedUni.tuitionRange}</p>
+                      <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300 font-semibold">
+                        Available Scholarship: {selectedUni.scholarship}
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-bold text-white mb-2">Popular Programs:</h4>
+                        <div className="flex flex-wrap gap-2">
+                          {selectedUni.programs.map(p => (
+                            <span key={p} className="px-3 py-1 rounded-lg bg-white/5 text-xs text-slate-200">{p}</span>
+                          ))}
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => { setFormState({ ...formState, preferredProgram: selectedUni.programs[0] }); setPage('contact'); }}
+                        className="px-6 py-3 rounded-xl bg-brand text-white text-sm font-semibold shadow-glow"
+                      >
+                        Apply to {selectedUni.name}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                      <h1 className="font-display font-bold text-3xl text-white">University Finder</h1>
+                      <p className="text-sm text-slate-400">Filter top Malaysian universities by city and study level.</p>
+                    </div>
+                    <div className="flex gap-3">
+                      <select
+                        value={cityFilter}
+                        onChange={(e) => setCityFilter(e.target.value)}
+                        className="px-4 py-2 rounded-xl bg-surface border border-white/10 text-xs text-white"
+                      >
+                        <option value="ALL">All Cities</option>
+                        <option value="Kuala Lumpur">Kuala Lumpur</option>
+                        <option value="Bandar Sunway">Bandar Sunway</option>
+                        <option value="Subang Jaya">Subang Jaya</option>
+                        <option value="Johor Bahru">Johor Bahru</option>
+                      </select>
+                      <select
+                        value={levelFilter}
+                        onChange={(e) => setLevelFilter(e.target.value)}
+                        className="px-4 py-2 rounded-xl bg-surface border border-white/10 text-xs text-white"
+                      >
+                        <option value="ALL">All Study Levels</option>
+                        <option value="Foundation">Foundation</option>
+                        <option value="Bachelor">Bachelor</option>
+                        <option value="Master">Master</option>
+                        <option value="PhD">PhD</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    {filteredUniversities.map(uni => (
+                      <div key={uni.id} className="glass-card glass-card-hover rounded-2xl overflow-hidden flex flex-col">
+                        <img src={uni.image} alt={uni.name} loading="lazy" className="h-44 w-full object-cover" />
+                        <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                          <div>
+                            <div className="text-[11px] font-semibold text-brand-light">{uni.ranking}</div>
+                            <h3 className="font-display font-bold text-lg text-white mt-1">{uni.name}</h3>
+                            <p className="text-xs text-slate-400 mt-1">{uni.city} • {uni.tuitionRange}</p>
+                          </div>
+                          <button
+                            onClick={() => setSelectedUni(uni)}
+                            className="w-full py-2.5 rounded-xl bg-white/10 hover:bg-brand text-white text-xs font-semibold transition"
+                          >
+                            View Programs & Fees
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* PAGE: PROGRAMS */}
+          {page === 'programs' && (
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 space-y-8 w-full">
+              <h1 className="font-display font-bold text-3xl text-white">High-Demand Study Programs in Malaysia</h1>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {[
+                  { area: 'Computer Science, AI & Cyber Security', unis: 'APU, Taylor’s, Monash, UTM', intake: 'Feb, May, Sept' },
+                  { area: 'Business, Finance & Digital MBA', unis: 'Sunway, Taylor’s, UCSI', intake: 'Jan, Apr, Aug' },
+                  { area: 'Engineering (Electrical, Civil, Mechanical)', unis: 'Monash, UTM, UCSI', intake: 'Feb, July, Oct' },
+                  { area: 'Hospitality, Tourism & Culinary Arts', unis: 'Taylor’s University (#17 QS World)', intake: 'Mar, Aug' },
+                  { area: 'Biotechnology & Medical Bioscience', unis: 'Monash, UCSI, Sunway', intake: 'Feb, Sept' },
+                  { area: 'Data Science & Cloud Computing', unis: 'APU, UTM, Taylor’s', intake: 'Rolling Intakes' }
+                ].map(p => (
+                  <div key={p.area} className="glass-card p-6 rounded-2xl space-y-3">
+                    <h3 className="font-display font-bold text-lg text-white">{p.area}</h3>
+                    <p className="text-xs text-slate-300">Top Choices: <span className="text-brand-light">{p.unis}</span></p>
+                    <p className="text-xs text-slate-400">Intakes: {p.intake}</p>
+                    <button
+                      onClick={() => { setFormState({ ...formState, preferredProgram: p.area }); setPage('contact'); }}
+                      className="text-xs font-semibold text-brand-light hover:underline"
+                    >
+                      Request Fee Structure &rarr;
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* PAGE: BLOG */}
+          {page === 'blog' && (
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 py-12 space-y-8 w-full">
+              {selectedPost ? (
+                <div className="glass-card p-8 rounded-2xl space-y-4">
+                  <button onClick={() => setSelectedPost(null)} className="text-xs text-brand-light font-semibold">
+                    &larr; Back to Articles
+                  </button>
+                  <div className="text-xs text-slate-400">{selectedPost.category} • {selectedPost.date} • {selectedPost.readTime}</div>
+                  <h1 className="font-display font-bold text-3xl text-white">{selectedPost.title}</h1>
+                  <p className="text-sm text-slate-300 leading-relaxed pt-2">{selectedPost.content}</p>
+                </div>
+              ) : (
+                <>
+                  <h1 className="font-display font-bold text-3xl text-white">Malaysia Study & Visa Guides</h1>
+                  <div className="space-y-4">
+                    {BLOG_POSTS.map(post => (
+                      <div key={post.id} className="glass-card p-6 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="space-y-1.5">
+                          <div className="text-xs text-brand-light font-semibold">{post.category} • {post.readTime}</div>
+                          <h2 className="font-display font-bold text-xl text-white">{post.title}</h2>
+                          <p className="text-xs text-slate-400">{post.excerpt}</p>
+                        </div>
+                        <button
+                          onClick={() => setSelectedPost(post)}
+                          className="px-4 py-2 rounded-xl bg-white/10 hover:bg-brand text-xs font-semibold text-white shrink-0"
+                        >
+                          Read Guide
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* PAGE: CONTACT / APPLY */}
+          {page === 'contact' && (
+            <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12 w-full">
+              <div className="glass-card p-8 rounded-2xl border border-brand/30">
+                {submittedSuccess ? (
+                  <div className="text-center py-8 space-y-4">
+                    <div className="w-14 h-14 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
+                      <Icon name="check-circle-2" className="w-8 h-8" />
+                    </div>
+                    <h2 className="font-display font-bold text-2xl text-white">Application Received!</h2>
+                    <p className="text-sm text-slate-300 max-w-md mx-auto">
+                      Your profile has been synced directly to our counselor CRM. Expect a WhatsApp/phone consultation within <strong>24 hours</strong>.
+                    </p>
+                    <button
+                      onClick={() => setSubmittedSuccess(false)}
+                      className="px-5 py-2.5 rounded-xl bg-brand text-white text-xs font-semibold"
+                    >
+                      Submit Another Inquiry
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <h1 className="font-display font-bold text-2xl text-white mb-1">Apply or Book Free Counseling</h1>
+                    <p className="text-xs text-slate-400 mb-6">Fill in your details below. Our Dhaka & KL counselors reply within 24 hours.</p>
+
+                    <form onSubmit={handleApplySubmit} className="space-y-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs text-slate-300 mb-1">Full Name *</label>
+                          <input
+                            type="text"
+                            required
+                            value={formState.fullName}
+                            onChange={(e) => setFormState({ ...formState, fullName: e.target.value })}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F1A] border border-white/10 text-sm text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs text-slate-300 mb-1">Phone / WhatsApp *</label>
+                          <input
+                            type="tel"
+                            required
+                            placeholder="+8801..."
+                            value={formState.phone}
+                            onChange={(e) => setFormState({ ...formState, phone: e.target.value })}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F1A] border border-white/10 text-sm text-white"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs text-slate-300 mb-1">Email (Optional)</label>
+                          <input
+                            type="email"
+                            value={formState.email}
+                            onChange={(e) => setFormState({ ...formState, email: e.target.value })}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F1A] border border-white/10 text-sm text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs text-slate-300 mb-1">City / District</label>
+                          <input
+                            type="text"
+                            value={formState.city}
+                            onChange={(e) => setFormState({ ...formState, city: e.target.value })}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F1A] border border-white/10 text-sm text-white"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs text-slate-300 mb-1">Preferred Level</label>
+                          <select
+                            value={formState.preferredLevel}
+                            onChange={(e) => setFormState({ ...formState, preferredLevel: e.target.value })}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F1A] border border-white/10 text-sm text-white"
+                          >
+                            <option value="Foundation">Foundation</option>
+                            <option value="Bachelor">Bachelor</option>
+                            <option value="Master">Master</option>
+                            <option value="PhD">PhD</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs text-slate-300 mb-1">Preferred Program</label>
+                          <input
+                            type="text"
+                            placeholder="e.g. Computer Science, MBA"
+                            value={formState.preferredProgram}
+                            onChange={(e) => setFormState({ ...formState, preferredProgram: e.target.value })}
+                            className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F1A] border border-white/10 text-sm text-white"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs text-slate-300 mb-1">Message / GPA & IELTS Details</label>
+                        <textarea
+                          rows="3"
+                          value={formState.message}
+                          onChange={(e) => setFormState({ ...formState, message: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0F1A] border border-white/10 text-sm text-white"
+                        ></textarea>
+                      </div>
+
+                      <button
+                        type="submit"
+                        className="w-full py-3.5 rounded-xl bg-brand hover:bg-brand-light text-white font-semibold text-sm shadow-glow transition"
+                      >
+                        Submit Application
+                      </button>
+                    </form>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Footer with Direct WhatsApp Link */}
+          <footer className="mt-auto border-t border-white/10 bg-surface py-10 px-4 sm:px-6">
+            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-lg bg-brand flex items-center justify-center font-display font-bold text-white">4U</div>
+                <span>© 2026 4U Education Consultancy. Dhaka & Kuala Lumpur.</span>
+              </div>
+              <a
+                href="https://wa.me/8801700000000"
+                target="_blank"
+                rel="noreferrer"
+                className="px-4 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-600 hover:text-white font-semibold flex items-center gap-2 transition"
+              >
+                <Icon name="message-circle" className="w-4 h-4" /> Chat on WhatsApp
+              </a>
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
