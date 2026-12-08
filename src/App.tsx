@@ -12,6 +12,13 @@ import {
   FileCheck2,
   Database,
   Layers,
+  Pause,
+  Play,
+  Building2,
+  BookOpen,
+  ClipboardCheck,
+  ShieldCheck,
+  FileEdit,
 } from 'lucide-react';
 import { TRANSLATIONS } from './data/i18n';
 import {
@@ -38,6 +45,7 @@ const HERO_YOUTUBE_ID = '4xylp2YaR28';
 interface YouTubePlayerInstance {
   mute: () => void;
   playVideo: () => void;
+  pauseVideo: () => void;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
   getCurrentTime: () => number;
   destroy: () => void;
@@ -85,9 +93,11 @@ export default function App() {
     'pipeline' | 'whatsapp' | 'apis' | 'supabase' | 'firebase' | 'sheets' | null
   >(null);
 
-  // Hero YouTube Background Video (First 18s Loop)
+  // Hero YouTube Background Video (First 16s Loop)
   const ytContainerRef = useRef<HTMLDivElement>(null);
+  const ytPlayerRef = useRef<YouTubePlayerInstance | null>(null);
   const [heroVideoReady, setHeroVideoReady] = useState(false);
+  const [heroVideoPaused, setHeroVideoPaused] = useState(false);
 
   // Toast State
   const [toast, setToast] = useState<string | null>(null);
@@ -116,6 +126,7 @@ export default function App() {
         events: {
           onReady: (event) => {
             if (disposed) return;
+            ytPlayerRef.current = event.target;
             event.target.mute();
             event.target.playVideo();
             setHeroVideoReady(true);
@@ -232,145 +243,238 @@ export default function App() {
     document.getElementById('eligibility-form')?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const toggleHeroVideo = () => {
+    const p = ytPlayerRef.current;
+    if (!p) return;
+    if (heroVideoPaused) {
+      p.playVideo();
+      setHeroVideoPaused(false);
+    } else {
+      p.pauseVideo();
+      setHeroVideoPaused(true);
+    }
+  };
+
   return (
     <div className={`min-h-screen flex flex-col bg-white text-slate-900 ${isBn ? 'font-bangla' : ''}`}>
-      {/* TOP BAR CONTRACT: 1-line Brand Logo — 5 Concise Nav Links — Language + Primary Orange CTA */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
-          {/* Zone 1: Brand Logo */}
-          <a href="#top" className="flex items-center gap-2.5 shrink-0 whitespace-nowrap">
-            <img
-              src={LOGO_URL}
-              alt="4U Education"
-              referrerPolicy="no-referrer"
-              className="h-9 w-auto object-contain"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).style.display = 'none';
-              }}
-            />
-            <span className="sr-only">4U Education</span>
-          </a>
+      {/* MSU-STYLE RIGHT-SIDE FLOATING VERTICAL NAVBAR (Desktop) */}
+      <aside
+        aria-label="Primary right navigation"
+        className="hidden md:flex flex-col gap-1.5 fixed right-0 top-14 z-40 w-[164px]"
+      >
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          className="w-full px-3.5 py-2.5 bg-[#08388C]/95 hover:bg-[#1D4ED8] text-white text-xs font-bold tracking-wide flex items-center gap-2.5 shadow-md transition-colors text-left"
+        >
+          <Menu className="w-4 h-4 shrink-0" />
+          <span className="truncate">{language === 'bn' ? 'মেনু' : 'MENU'}</span>
+        </button>
 
-          {/* Zone 2: 5 Concise Single-Line Links */}
-          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-slate-700">
-            <a href="#universities" className="hover:text-[#1D4ED8] transition-colors whitespace-nowrap shrink-0">
-              {t.nav.universities}
-            </a>
-            <a href="#programs" className="hover:text-[#1D4ED8] transition-colors whitespace-nowrap shrink-0">
-              {t.nav.programs}
-            </a>
-            <a href="#checklist" className="hover:text-[#1D4ED8] transition-colors whitespace-nowrap shrink-0">
-              {t.nav.checklist}
-            </a>
-            <a href="#visa-guide" className="hover:text-[#1D4ED8] transition-colors whitespace-nowrap shrink-0">
-              {t.nav.visaGuide}
-            </a>
-            <a href="#faq" className="hover:text-[#1D4ED8] transition-colors whitespace-nowrap shrink-0">
-              {t.nav.faq}
-            </a>
-          </nav>
+        <a
+          href="#eligibility-form"
+          className="w-full px-3.5 py-2.5 bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-bold tracking-wide flex items-center gap-2.5 shadow-md transition-colors"
+        >
+          <FileEdit className="w-4 h-4 shrink-0" />
+          <span className="truncate">{language === 'bn' ? 'আবেদন করুন' : 'APPLY NOW'}</span>
+        </a>
 
-          {/* Zone 3: Bilingual EN | বাংলা Toggle + Primary Orange CTA */}
-          <div className="hidden md:flex items-center gap-3 shrink-0">
-            <div
-              role="group"
-              aria-label="Language switcher"
-              className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200"
-            >
-              <button
-                type="button"
-                onClick={() => setLanguage('en')}
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                  language === 'en' ? 'bg-[#08388C] text-white' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                onClick={() => setLanguage('bn')}
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold font-bangla transition-colors whitespace-nowrap shrink-0 ${
-                  language === 'bn' ? 'bg-[#08388C] text-white' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                বাংলা
-              </button>
-            </div>
+        <a
+          href="#universities"
+          className="w-full px-3.5 py-2.5 bg-[#08388C]/95 hover:bg-[#1D4ED8] text-white text-xs font-bold tracking-wide flex items-center gap-2.5 shadow-md transition-colors"
+        >
+          <Building2 className="w-4 h-4 shrink-0" />
+          <span className="truncate uppercase">{t.nav.universities}</span>
+        </a>
 
-            <a
-              href="#eligibility-form"
-              className="px-4 py-2 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
-            >
-              {t.nav.cta}
-            </a>
-          </div>
+        <a
+          href="#programs"
+          className="w-full px-3.5 py-2.5 bg-[#08388C]/95 hover:bg-[#1D4ED8] text-white text-xs font-bold tracking-wide flex items-center gap-2.5 shadow-md transition-colors"
+        >
+          <BookOpen className="w-4 h-4 shrink-0" />
+          <span className="truncate uppercase">{t.nav.programs}</span>
+        </a>
 
-          {/* Mobile Controls */}
-          <div className="flex md:hidden items-center gap-2 shrink-0">
-            <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200">
-              <button
-                type="button"
-                onClick={() => setLanguage('en')}
-                className={`px-2 py-1 rounded text-xs font-semibold ${
-                  language === 'en' ? 'bg-[#08388C] text-white' : 'text-slate-600'
-                }`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                onClick={() => setLanguage('bn')}
-                className={`px-2 py-1 rounded text-xs font-semibold font-bangla ${
-                  language === 'bn' ? 'bg-[#08388C] text-white' : 'text-slate-600'
-                }`}
-              >
-                বাংলা
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-label="Toggle navigation menu"
-              className="p-2 rounded-lg border border-slate-200 text-slate-700"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
+        <a
+          href="#checklist"
+          className="w-full px-3.5 py-2.5 bg-[#08388C]/95 hover:bg-[#1D4ED8] text-white text-xs font-bold tracking-wide flex items-center gap-2.5 shadow-md transition-colors"
+        >
+          <ClipboardCheck className="w-4 h-4 shrink-0" />
+          <span className="truncate uppercase">{t.nav.checklist}</span>
+        </a>
+
+        <a
+          href="#visa-guide"
+          className="w-full px-3.5 py-2.5 bg-[#08388C]/95 hover:bg-[#1D4ED8] text-white text-xs font-bold tracking-wide flex items-center gap-2.5 shadow-md transition-colors"
+        >
+          <ShieldCheck className="w-4 h-4 shrink-0" />
+          <span className="truncate uppercase">{t.nav.visaGuide}</span>
+        </a>
+
+        <button
+          type="button"
+          onClick={() => setModalTab('pipeline')}
+          className="w-full px-3.5 py-2.5 bg-[#1D4ED8]/95 hover:bg-[#08388C] text-white text-xs font-bold tracking-wide flex items-center gap-2.5 shadow-md transition-colors text-left"
+        >
+          <Layers className="w-4 h-4 shrink-0" />
+          <span className="truncate">{language === 'bn' ? 'পাইপলাইন' : 'PIPELINE'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setModalTab('whatsapp')}
+          className="w-full px-3.5 py-2.5 bg-[#08388C]/95 hover:bg-[#1D4ED8] text-white text-xs font-bold tracking-wide flex items-center gap-2.5 shadow-md transition-colors text-left"
+        >
+          <MessageCircle className="w-4 h-4 text-[#F97316] shrink-0" />
+          <span className="truncate">WHATSAPP</span>
+        </button>
+
+        <div className="grid grid-cols-2 bg-[#08388C]/95 shadow-md border-t border-white/15">
+          <button
+            type="button"
+            onClick={() => setLanguage('en')}
+            className={`py-2 text-xs font-bold transition-colors ${
+              language === 'en' ? 'bg-[#F97316] text-white' : 'text-blue-100 hover:bg-white/10'
+            }`}
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            onClick={() => setLanguage('bn')}
+            className={`py-2 text-xs font-bold font-bangla transition-colors ${
+              language === 'bn' ? 'bg-[#F97316] text-white' : 'text-blue-100 hover:bg-white/10'
+            }`}
+          >
+            বাংলা
+          </button>
         </div>
+      </aside>
 
-        {/* Mobile Drawer */}
-        {mobileMenuOpen && (
-          <div className="md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-3">
-            <div className="flex flex-col space-y-2.5 text-sm font-medium text-slate-700">
-              <a href="#universities" onClick={() => setMobileMenuOpen(false)}>
-                {t.nav.universities}
-              </a>
-              <a href="#programs" onClick={() => setMobileMenuOpen(false)}>
-                {t.nav.programs}
-              </a>
-              <a href="#checklist" onClick={() => setMobileMenuOpen(false)}>
-                {t.nav.checklist}
-              </a>
-              <a href="#visa-guide" onClick={() => setMobileMenuOpen(false)}>
-                {t.nav.visaGuide}
-              </a>
-              <a href="#faq" onClick={() => setMobileMenuOpen(false)}>
-                {t.nav.faq}
-              </a>
+      {/* MOBILE FLOATING RIGHT CONTROLS */}
+      <div className="flex md:hidden fixed top-3 right-3 z-40 items-center gap-2">
+        <div className="inline-flex items-center p-0.5 rounded-lg bg-white/95 border border-slate-200 shadow-md">
+          <button
+            type="button"
+            onClick={() => setLanguage('en')}
+            className={`px-2 py-1 rounded text-xs font-bold ${
+              language === 'en' ? 'bg-[#08388C] text-white' : 'text-slate-700'
+            }`}
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            onClick={() => setLanguage('bn')}
+            className={`px-2 py-1 rounded text-xs font-bold font-bangla ${
+              language === 'bn' ? 'bg-[#08388C] text-white' : 'text-slate-700'
+            }`}
+          >
+            বাংলা
+          </button>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(true)}
+          aria-label="Open menu"
+          className="px-3 py-2 rounded-lg bg-[#08388C] text-white text-xs font-bold flex items-center gap-1.5 shadow-md"
+        >
+          <Menu className="w-4 h-4" />
+          <span>MENU</span>
+        </button>
+      </div>
+
+      {/* SLIDE-OVER FULL MENU DRAWER (Triggered by MENU button) */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex justify-end">
+          <div className="w-full max-w-xs bg-white h-full shadow-2xl p-6 flex flex-col justify-between">
+            <div className="space-y-6">
+              <div className="flex items-center justify-between pb-4 border-b border-slate-200">
+                <img src={LOGO_URL} alt="4U Education" referrerPolicy="no-referrer" className="h-9 w-auto object-contain" />
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  aria-label="Close menu"
+                  className="p-2 rounded-lg border border-slate-200 text-slate-700"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <nav className="flex flex-col space-y-3 text-sm font-semibold text-slate-800">
+                <a href="#top" onClick={() => setMobileMenuOpen(false)} className="hover:text-[#1D4ED8]">
+                  Home
+                </a>
+                <a href="#eligibility-form" onClick={() => setMobileMenuOpen(false)} className="hover:text-[#1D4ED8]">
+                  {t.nav.cta}
+                </a>
+                <a href="#universities" onClick={() => setMobileMenuOpen(false)} className="hover:text-[#1D4ED8]">
+                  {t.nav.universities}
+                </a>
+                <a href="#programs" onClick={() => setMobileMenuOpen(false)} className="hover:text-[#1D4ED8]">
+                  {t.nav.programs}
+                </a>
+                <a href="#checklist" onClick={() => setMobileMenuOpen(false)} className="hover:text-[#1D4ED8]">
+                  {t.nav.checklist}
+                </a>
+                <a href="#visa-guide" onClick={() => setMobileMenuOpen(false)} className="hover:text-[#1D4ED8]">
+                  {t.nav.visaGuide}
+                </a>
+                <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="hover:text-[#1D4ED8]">
+                  {t.nav.faq}
+                </a>
+              </nav>
+
+              <div className="pt-4 border-t border-slate-200 space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setModalTab('pipeline');
+                  }}
+                  className="w-full py-2.5 px-3 rounded-lg bg-[#EFF6FF] text-[#08388C] text-xs font-semibold text-left flex items-center gap-2"
+                >
+                  <Layers className="w-4 h-4" />
+                  <span>{t.backendBanner.openPipelineBtn}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setModalTab('whatsapp');
+                  }}
+                  className="w-full py-2.5 px-3 rounded-lg bg-[#EFF6FF] text-[#08388C] text-xs font-semibold text-left flex items-center gap-2"
+                >
+                  <MessageCircle className="w-4 h-4 text-[#F97316]" />
+                  <span>WhatsApp Counselor Chat</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    setModalTab('supabase');
+                  }}
+                  className="w-full py-2.5 px-3 rounded-lg bg-slate-100 text-slate-800 text-xs font-semibold text-left flex items-center gap-2"
+                >
+                  <Database className="w-4 h-4 text-[#1D4ED8]" />
+                  <span>{t.backendBanner.openGuideBtn}</span>
+                </button>
+              </div>
             </div>
+
             <a
               href="#eligibility-form"
               onClick={() => setMobileMenuOpen(false)}
-              className="block w-full text-center py-2.5 rounded-lg bg-[#F97316] text-white text-sm font-semibold"
+              className="w-full py-3 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white text-sm font-bold text-center"
             >
               {t.nav.cta}
             </a>
           </div>
-        )}
-      </header>
+        </div>
+      )}
 
-      {/* HERO SECTION (16s Looping Campus Video + Subtle Neutral Scrim + Dynamic Neon Eligibility Box) */}
-      <section id="top" className="relative bg-slate-950 text-white overflow-hidden">
+      {/* MSU-INSPIRED FULL-SCREEN HERO VIDEO SHOWCASE (First 16s Loop) */}
+      <section id="top" className="relative h-[92vh] min-h-[580px] lg:h-[100svh] bg-slate-950 text-white overflow-hidden flex items-center justify-center">
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <img
             src={HERO_IMAGE}
@@ -390,61 +494,67 @@ export default function App() {
               className="w-[177.78vh] min-w-full h-[56.25vw] min-h-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
             />
           </div>
-          <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/35 to-black/20" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/30 to-black/55" />
         </div>
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-16">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
-            {/* Left Proposition Column */}
-            <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
-              <p className="text-xs sm:text-sm font-semibold text-[#FDBA74] tracking-wide">
-                {t.hero.kicker}
-              </p>
+        {/* Top-Left Brand Mark over Hero */}
+        <a
+          href="#top"
+          className="absolute top-4 left-4 sm:top-6 sm:left-8 z-20 bg-white/95 px-3.5 py-2 rounded-lg shadow-lg"
+        >
+          <img
+            src={LOGO_URL}
+            alt="4U Education"
+            referrerPolicy="no-referrer"
+            className="h-8 sm:h-9 w-auto object-contain"
+          />
+        </a>
 
-              <h1
-                className="font-display font-extrabold text-white leading-[1.12] tracking-tight max-w-2xl"
-                style={{ fontSize: 'clamp(2.15rem, 4vw, 3.6rem)', textWrap: 'balance' }}
-              >
-                {t.hero.headline}
-              </h1>
+        {/* Centered Focal Brand & Value Statement (Matches MSU Centered Hero) */}
+        <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-8 md:pr-44 xl:pr-0 text-center flex flex-col items-center space-y-5">
+          <p className="text-xs sm:text-sm font-semibold text-[#FDBA74] tracking-wide">
+            {t.hero.kicker}
+          </p>
 
-              <p className="text-blue-100 text-base sm:text-lg max-w-xl leading-relaxed">
-                {t.hero.subheadline}
-              </p>
+          <h1
+            className="font-display font-extrabold text-white leading-[1.1] tracking-tight drop-shadow-md"
+            style={{ fontSize: 'clamp(2.2rem, 4.4vw, 3.85rem)', textWrap: 'balance' }}
+          >
+            {t.hero.headline}
+          </h1>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <a
-                  href="#universities"
-                  className="px-6 py-3 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white font-semibold text-sm inline-flex items-center gap-2 transition-colors whitespace-nowrap"
-                >
-                  <span>{t.hero.primaryCta}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setModalTab('pipeline')}
-                  className="px-5 py-3 rounded-lg bg-white/10 hover:bg-white/20 border border-white/25 text-white font-semibold text-sm transition-colors whitespace-nowrap"
-                >
-                  {t.hero.secondaryCta}
-                </button>
-              </div>
+          <p className="text-slate-100 text-sm sm:text-lg max-w-2xl leading-relaxed drop-shadow-xs">
+            {t.hero.subheadline}
+          </p>
 
-              <div className="pt-2 flex items-center gap-2 text-xs text-blue-200">
-                <MapPin className="w-4 h-4 text-[#F97316] shrink-0" />
-                <span>{t.hero.khulnaNote}</span>
-              </div>
-            </div>
-
-            {/* Right 30-Second Eligibility Form */}
-            <div id="eligibility-form" className="lg:col-span-5 flex flex-col justify-center">
-              <EligibilityForm
-                language={language}
-                preselectedField={preselectedField}
-                onLeadIngested={handleLeadIngested}
-              />
-            </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <a
+              href="#eligibility-form"
+              className="px-6 py-3 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white font-bold text-sm inline-flex items-center gap-2 shadow-lg transition-colors whitespace-nowrap"
+            >
+              <span>{t.nav.cta}</span>
+              <ArrowRight className="w-4 h-4" />
+            </a>
+            <a
+              href="#universities"
+              className="px-6 py-3 rounded-lg bg-white/15 hover:bg-white/25 backdrop-blur-xs border border-white/30 text-white font-semibold text-sm transition-colors whitespace-nowrap"
+            >
+              {t.hero.primaryCta}
+            </a>
           </div>
         </div>
+
+        {/* Bottom-Left Play / Pause Button (Matches MSU Video Hero) */}
+        {heroVideoReady && (
+          <button
+            type="button"
+            onClick={toggleHeroVideo}
+            aria-label={heroVideoPaused ? 'Play background video' : 'Pause background video'}
+            className="absolute bottom-5 left-5 z-20 w-10 h-10 rounded-full bg-white/85 hover:bg-white text-slate-900 flex items-center justify-center shadow-lg transition-colors"
+          >
+            {heroVideoPaused ? <Play className="w-4 h-4 ml-0.5" /> : <Pause className="w-4 h-4" />}
+          </button>
+        )}
       </section>
 
       {/* FULL-WIDTH 4-COLUMN INSTITUTIONAL KPI STRIP */}
@@ -459,6 +569,63 @@ export default function App() {
                 <span className="text-xs sm:text-sm text-slate-600 mt-1">{stat.label}</span>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* DEDICATED 30-SECOND ELIGIBILITY SECTION (Dynamic Orange Neon Box + Academics First) */}
+      <section id="eligibility-form" className="py-14 lg:py-16 bg-[#F8FAFC] border-b border-slate-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-6 space-y-5">
+              <div className="text-xs font-semibold text-[#F97316]">4U Education · Malaysia Admissions</div>
+              <h2 className="font-display font-bold text-2xl sm:text-4xl text-[#08388C] tracking-tight">
+                {t.form.title}
+              </h2>
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">{t.hero.subheadline}</p>
+
+              <div className="space-y-3 pt-1 text-xs sm:text-sm text-slate-700">
+                <div className="flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#F97316] shrink-0 mt-0.5" />
+                  <span>{t.hero.khulnaNote}</span>
+                </div>
+                <div className="flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-[#1D4ED8] shrink-0 mt-0.5" />
+                  <span>
+                    {language === 'bn'
+                      ? 'প্রথমে আপনার SSC/HSC GPA বা CGPA ও বাজেট যাচাই করুন, তারপর খুলনা অফিস বা অনলাইন হোয়াটসঅ্যাপ সেশন বুক করুন।'
+                      : 'Enter your academic GPA and USD budget first to match eligible Malaysian universities before sharing your WhatsApp number.'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setModalTab('pipeline')}
+                  className="px-4 py-2.5 rounded-lg bg-[#08388C] hover:bg-[#1D4ED8] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors"
+                >
+                  <Layers className="w-4 h-4" />
+                  <span>{t.backendBanner.openPipelineBtn}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalTab('whatsapp')}
+                  className="px-4 py-2.5 rounded-lg bg-white border border-slate-300 hover:border-[#1D4ED8] text-[#08388C] text-xs font-semibold inline-flex items-center gap-2 transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4 text-[#F97316]" />
+                  <span>WhatsApp Counselor Chat</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <EligibilityForm
+                language={language}
+                preselectedField={preselectedField}
+                onLeadIngested={handleLeadIngested}
+              />
+            </div>
           </div>
         </div>
       </section>
