@@ -31,3 +31,38 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+@property --neon-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes neon-spin {
+  to {
+    --neon-angle: 360deg;
+  }
+}
+
+.orange-neon-box {
+  position: relative;
+  border-radius: 0.85rem;
+  padding: 2.5px;
+  background: conic-gradient(
+    from var(--neon-angle),
+    rgba(249, 115, 22, 0.16) 0deg,
+    rgba(249, 115, 22, 0.25) 210deg,
+    #f97316 265deg,
+    #fb923c 315deg,
+    #ffedd5 342deg,
+    #f97316 360deg
+  );
+  box-shadow: 0 0 24px rgba(249, 115, 22, 0.42), 0 12px 28px rgba(0, 0, 0, 0.28);
+  animation: neon-spin 3s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orange-neon-box {
+    animation: none;
+  }
+}

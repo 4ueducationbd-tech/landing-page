@@ -56,19 +56,14 @@ export const EligibilityForm: React.FC<EligibilityFormProps> = ({
   const handleNext = () => {
     setError('');
     if (step === 1) {
-      const cleanedDigits = whatsapp.replace(/\D/g, '');
-      if (!fullName.trim() || cleanedDigits.length < 8) {
-        setError(t.validationError);
-        return;
-      }
-      setStep(2);
-    } else if (step === 2) {
       const numGpa = parseFloat(gpa);
       const maxGpa = gpaScale === '5.0' ? 5.0 : 4.0;
       if (!Number.isFinite(numGpa) || numGpa < 1.0 || numGpa > maxGpa) {
         setError(t.validationError);
         return;
       }
+      setStep(2);
+    } else if (step === 2) {
       setStep(3);
     }
   };
@@ -76,6 +71,11 @@ export const EligibilityForm: React.FC<EligibilityFormProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    const cleanedDigits = whatsapp.replace(/\D/g, '');
+    if (!fullName.trim() || cleanedDigits.length < 8) {
+      setError(t.validationError);
+      return;
+    }
     setSubmitting(true);
 
     try {
@@ -128,7 +128,8 @@ export const EligibilityForm: React.FC<EligibilityFormProps> = ({
 
   if (resultLead) {
     return (
-      <div className={`bg-white text-slate-900 rounded-xl border border-slate-200 shadow-xl p-6 sm:p-7 ${isBn ? 'font-bangla' : ''}`}>
+      <div className="orange-neon-box">
+        <div className={`bg-white text-slate-900 rounded-[10px] p-6 sm:p-7 ${isBn ? 'font-bangla' : ''}`}>
         <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-200">
           <div>
             <div className="text-xs font-semibold text-[#1D4ED8]">{t.resultHeading}</div>
@@ -191,12 +192,14 @@ export const EligibilityForm: React.FC<EligibilityFormProps> = ({
             {t.resetBtn}
           </button>
         </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className={`bg-white text-slate-900 rounded-xl border border-slate-200 shadow-xl p-6 sm:p-7 ${isBn ? 'font-bangla' : ''}`}>
+    <div className="orange-neon-box">
+      <div className={`bg-white text-slate-900 rounded-[10px] p-6 sm:p-7 ${isBn ? 'font-bangla' : ''}`}>
       <div className="mb-5">
         <h2 className="font-display font-bold text-xl text-[#08388C] leading-snug">{t.title}</h2>
         <p className="text-xs text-slate-500 mt-1">{t.subtitle}</p>
@@ -229,78 +232,6 @@ export const EligibilityForm: React.FC<EligibilityFormProps> = ({
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {step === 1 && (
-          <div className="space-y-3.5">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">{t.fullName} *</label>
-              <input
-                type="text"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder={t.fullNamePlaceholder}
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-blue-100"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">{t.whatsapp} *</label>
-                <input
-                  type="tel"
-                  required
-                  value={whatsapp}
-                  onChange={(e) => setWhatsapp(e.target.value)}
-                  placeholder={t.whatsappPlaceholder}
-                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-900 font-mono-nums focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-blue-100"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">{t.intake}</label>
-                <select
-                  value={targetIntake}
-                  onChange={(e) => setTargetIntake(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-900 bg-white focus:outline-none focus:border-[#1D4ED8]"
-                >
-                  <option value="May 2026">May 2026</option>
-                  <option value="September 2026">September 2026</option>
-                  <option value="February 2027">February 2027</option>
-                </select>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">{t.counselingMode}</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setCounselingMode('Khulna Office Visit')}
-                  className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-xs font-semibold text-left transition-colors ${
-                    counselingMode === 'Khulna Office Visit'
-                      ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#08388C]'
-                      : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <MapPin className="w-4 h-4 text-[#F97316] shrink-0" />
-                  <span>{t.khulnaOption}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setCounselingMode('Online WhatsApp Consultation')}
-                  className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-xs font-semibold text-left transition-colors ${
-                    counselingMode === 'Online WhatsApp Consultation'
-                      ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#08388C]'
-                      : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                  }`}
-                >
-                  <Phone className="w-4 h-4 text-[#1D4ED8] shrink-0" />
-                  <span>{t.onlineOption}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {step === 2 && (
           <div className="space-y-3.5">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">{t.degreeLevel}</label>
@@ -378,7 +309,7 @@ export const EligibilityForm: React.FC<EligibilityFormProps> = ({
           </div>
         )}
 
-        {step === 3 && (
+        {step === 2 && (
           <div className="space-y-3.5">
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">{t.budgetLabel}</label>
@@ -410,14 +341,86 @@ export const EligibilityForm: React.FC<EligibilityFormProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">{t.emailLabel}</label>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">{t.intake}</label>
+              <select
+                value={targetIntake}
+                onChange={(e) => setTargetIntake(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-900 bg-white focus:outline-none focus:border-[#1D4ED8]"
+              >
+                <option value="May 2026">May 2026</option>
+                <option value="September 2026">September 2026</option>
+                <option value="February 2027">February 2027</option>
+              </select>
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="space-y-3.5">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">{t.fullName} *</label>
               <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="student@email.com"
-                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
+                type="text"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder={t.fullNamePlaceholder}
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-blue-100"
               />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">{t.whatsapp} *</label>
+                <input
+                  type="tel"
+                  required
+                  value={whatsapp}
+                  onChange={(e) => setWhatsapp(e.target.value)}
+                  placeholder={t.whatsappPlaceholder}
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-900 font-mono-nums focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">{t.emailLabel}</label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="student@email.com"
+                  className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">{t.counselingMode}</label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCounselingMode('Khulna Office Visit')}
+                  className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-xs font-semibold text-left transition-colors ${
+                    counselingMode === 'Khulna Office Visit'
+                      ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#08388C]'
+                      : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <MapPin className="w-4 h-4 text-[#F97316] shrink-0" />
+                  <span>{t.khulnaOption}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCounselingMode('Online WhatsApp Consultation')}
+                  className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-xs font-semibold text-left transition-colors ${
+                    counselingMode === 'Online WhatsApp Consultation'
+                      ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#08388C]'
+                      : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  <Phone className="w-4 h-4 text-[#1D4ED8] shrink-0" />
+                  <span>{t.onlineOption}</span>
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -466,6 +469,7 @@ export const EligibilityForm: React.FC<EligibilityFormProps> = ({
           )}
         </div>
       </form>
+      </div>
     </div>
   );
 };

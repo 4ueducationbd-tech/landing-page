@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import crypto from 'crypto';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
@@ -16,6 +17,7 @@ import {
   type LeadStatus,
   type ScoreBreakdown,
   type Temperature,
+  type WhatsAppMessage,
 } from './src/types/admissions.ts';
 
 const PORT = 3000;
@@ -329,9 +331,129 @@ function buildGoogleSheetRow(lead: LeadRecord) {
   };
 }
 
+// WhatsApp Counselor Chat store (whatsapp_messages)
+const whatsappMessages: WhatsAppMessage[] = [];
+
+function seedWhatsAppMessagesIfEmpty() {
+  if (whatsappMessages.length > 0) return;
+  const now = Date.now();
+  whatsappMessages.push(
+    {
+      id: 'WA-1001',
+      leadId: 'LD-4U-101',
+      phone: '+8801711234567',
+      sender: 'student',
+      body: 'Assalamu alaikum, I got HSC GPA 4.83 and IELTS 6.5. Can I apply for BSc Computer Science at APU Malaysia?',
+      timestamp: new Date(now - 3600000 * 18).toISOString(),
+      deliveryStatus: 'received',
+    },
+    {
+      id: 'WA-1002',
+      leadId: 'LD-4U-101',
+      phone: '+8801711234567',
+      sender: 'counselor',
+      body: 'Wa alaikum assalam Tanvir! Yes, with GPA 4.83 and IELTS 6.5 you qualify for APU with up to 30% merit scholarship. Your LOE / Offer Letter has just been released—please bring your passport to our Khulna office for EMGS medical clearance.',
+      timestamp: new Date(now - 3600000 * 16).toISOString(),
+      deliveryStatus: 'sent',
+    },
+    {
+      id: 'WA-1003',
+      leadId: 'LD-4U-101',
+      phone: '+8801711234567',
+      sender: 'student',
+      body: 'Great! I will visit the Khulna office tomorrow at 11 AM with my SSC/HSC transcripts and passport.',
+      timestamp: new Date(now - 3600000 * 14).toISOString(),
+      deliveryStatus: 'received',
+    },
+    {
+      id: 'WA-1004',
+      leadId: 'LD-4U-102',
+      phone: '+8801819876543',
+      sender: 'student',
+      body: 'Hello, any update on my Taylor’s University MBA Single Entry Visa (SEV) submission?',
+      timestamp: new Date(now - 3600000 * 6).toISOString(),
+      deliveryStatus: 'received',
+    },
+    {
+      id: 'WA-1005',
+      leadId: 'LD-4U-102',
+      phone: '+8801819876543',
+      sender: 'counselor',
+      body: 'Hi Sadia! Your eVAL is approved and your passport was submitted to VFS Dhaka for SEV stamping. We expect collection within 4 working days.',
+      timestamp: new Date(now - 3600000 * 5).toISOString(),
+      deliveryStatus: 'sent',
+    },
+    {
+      id: 'WA-1006',
+      leadId: 'LD-4U-104',
+      phone: '+8801675432109',
+      sender: 'student',
+      body: 'আমি কি IELTS ছাড়া শুধু HSC রেজাল্ট দিয়ে UCSI বা MSU-তে আবেদন করতে পারব?',
+      timestamp: new Date(now - 3600000 * 2).toISOString(),
+      deliveryStatus: 'received',
+    }
+  );
+}
+
+seedWhatsAppMessagesIfEmpty();
+
+function findOrCreateLeadForWhatsApp(rawPhone: string, contactName?: string): LeadRecord {
+  const normalized = normalizePhone(rawPhone);
+  const existing = leadStore.find((l) => l.whatsapp === normalized);
+  if (existing) return existing;
+
+  const now = new Date().toISOString();
+  const { score, breakdown, temperature } = calculateDeterministicScore({
+    gpa: 4.0,
+    gpaScale: '5.0',
+    englishStatus: 'MOI Certificate',
+    budgetUsd: 5500,
+    targetIntake: 'September 2026',
+    source: 'WhatsApp',
+  });
+
+  const created: LeadRecord = {
+    id: `LD-4U-${105 + leadStore.length}`,
+    tenant_id: '4u-education-bd',
+    full_name: contactName?.trim() || `WhatsApp Student (${normalized.slice(-4)})`,
+    whatsapp: normalized,
+    city: 'Bangladesh',
+    target_country: 'Malaysia',
+    degree_level: 'Bachelor',
+    gpa: 4.0,
+    gpa_scale: '5.0',
+    english_status: 'MOI Certificate',
+    budget_usd: 5500,
+    target_intake: 'September 2026',
+    preferred_field: 'Computer Science & AI',
+    counseling_mode: 'Online WhatsApp Consultation',
+    preferred_language: 'en',
+    utm_source: 'whatsapp_cloud',
+    utm_campaign: 'inbound_chat',
+    source: 'WhatsApp',
+    score,
+    score_breakdown: breakdown,
+    temperature,
+    lead_stage: 'New Application',
+    lead_status: 'Ongoing process',
+    recommended_universities: ['Asia Pacific University (APU)', 'Management & Science University (MSU)', 'UCSI University'],
+    created_at: now,
+    updated_at: now,
+  };
+  leadStore.unshift(created);
+  return created;
+}
+
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: '1mb' }));
+  app.use(
+    express.json({
+      limit: '1mb',
+      verify: (req, _res, buf) => {
+        (req as express.Request & { rawBody?: Buffer }).rawBody = buf;
+      },
+    })
+  );
 
   // List leads for Pipeline Tracker & Live Payload Inspector
   app.get('/api/v1/leads', (_req, res) => {
@@ -512,6 +634,170 @@ async function startServer() {
       lead: updated,
       googleSheetRow: buildGoogleSheetRow(updated),
     });
+  });
+
+  // Meta WhatsApp Webhook Verification
+  app.get('/api/webhooks/whatsapp', (req, res) => {
+    const mode = req.query['hub.mode'];
+    const token = req.query['hub.verify_token'];
+    const challenge = req.query['hub.challenge'];
+    const expectedToken = process.env.WHATSAPP_VERIFY_TOKEN;
+
+    if (mode === 'subscribe' && expectedToken && token === expectedToken) {
+      return res.status(200).send(String(challenge || ''));
+    }
+    return res.sendStatus(403);
+  });
+
+  // Meta WhatsApp Webhook Inbound Messages
+  app.post('/api/webhooks/whatsapp', (req, res) => {
+    const appSecret = process.env.WHATSAPP_APP_SECRET;
+    if (appSecret) {
+      const sigHeader = String(req.headers['x-hub-signature-256'] || '');
+      const rawBody = (req as express.Request & { rawBody?: Buffer }).rawBody;
+      if (!rawBody || !sigHeader.startsWith('sha256=')) {
+        return res.status(401).json({ ok: false, error: 'Missing webhook signature.' });
+      }
+      const expectedSig = 'sha256=' + crypto.createHmac('sha256', appSecret).update(rawBody).digest('hex');
+      const sigBuf = Buffer.from(sigHeader);
+      const expectedBuf = Buffer.from(expectedSig);
+      if (sigBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(sigBuf, expectedBuf)) {
+        return res.status(401).json({ ok: false, error: 'Invalid webhook signature.' });
+      }
+    }
+
+    const body = req.body || {};
+    let savedCount = 0;
+
+    if (Array.isArray(body.entry)) {
+      for (const entry of body.entry) {
+        for (const change of entry?.changes || []) {
+          const val = change?.value || {};
+          const contacts = Array.isArray(val.contacts) ? val.contacts : [];
+          const msgs = Array.isArray(val.messages) ? val.messages : [];
+          for (const msg of msgs) {
+            const fromRaw = String(msg?.from || '');
+            const textBody = String(msg?.text?.body || msg?.button?.text || '').trim();
+            if (!fromRaw || !textBody) continue;
+            const contact = contacts.find((c: { wa_id?: string; profile?: { name?: string } }) => c?.wa_id === fromRaw);
+            const lead = findOrCreateLeadForWhatsApp(fromRaw, contact?.profile?.name);
+            whatsappMessages.push({
+              id: msg?.id ? String(msg.id) : `WA-${Date.now()}-${savedCount}`,
+              leadId: lead.id,
+              phone: lead.whatsapp,
+              sender: 'student',
+              body: textBody,
+              timestamp: msg?.timestamp
+                ? new Date(Number(msg.timestamp) * 1000).toISOString()
+                : new Date().toISOString(),
+              deliveryStatus: 'received',
+            });
+            savedCount += 1;
+          }
+        }
+      }
+    } else if (body.from && body.body) {
+      const lead = findOrCreateLeadForWhatsApp(String(body.from), body.name ? String(body.name) : undefined);
+      whatsappMessages.push({
+        id: `WA-${Date.now()}`,
+        leadId: lead.id,
+        phone: lead.whatsapp,
+        sender: 'student',
+        body: String(body.body).trim(),
+        timestamp: new Date().toISOString(),
+        deliveryStatus: 'received',
+      });
+      savedCount += 1;
+    }
+
+    return res.status(200).json({ ok: true, savedCount });
+  });
+
+  // Fetch WhatsApp Chat Threads & Integration Status for Owner/Backend View
+  app.get('/api/whatsapp/messages', (_req, res) => {
+    seedWhatsAppMessagesIfEmpty();
+    return res.json({
+      ok: true,
+      messages: whatsappMessages,
+      leads: leadStore,
+      integration: {
+        cloudApiConfigured: Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID),
+        webhookSecretConfigured: Boolean(process.env.WHATSAPP_APP_SECRET),
+        verifyTokenConfigured: Boolean(process.env.WHATSAPP_VERIFY_TOKEN),
+      },
+    });
+  });
+
+  // Send Outbound Counselor Reply via Meta WhatsApp Cloud API (with persistent thread storage)
+  app.post('/api/whatsapp/send', async (req, res) => {
+    try {
+      const { phone, leadId, body } = req.body || {};
+      const messageText = String(body || '').trim();
+      if (!messageText) {
+        return res.status(400).json({ ok: false, error: 'Message text is required.' });
+      }
+
+      let targetLead = leadId ? leadStore.find((l) => l.id === leadId) : undefined;
+      const normalized = phone ? normalizePhone(String(phone)) : targetLead?.whatsapp || '';
+      if (!targetLead && normalized) {
+        targetLead = findOrCreateLeadForWhatsApp(normalized);
+      }
+      if (!targetLead) {
+        return res.status(400).json({ ok: false, error: 'Valid student phone or leadId is required.' });
+      }
+
+      const token = process.env.WHATSAPP_TOKEN;
+      const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+      let deliveryStatus: WhatsAppMessage['deliveryStatus'] = 'simulated';
+      let cloudError: string | undefined;
+
+      if (token && phoneNumberId) {
+        try {
+          const waRes = await fetch(`https://graph.facebook.com/v21.0/${phoneNumberId}/messages`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              messaging_product: 'whatsapp',
+              to: targetLead.whatsapp.replace(/[^\d]/g, ''),
+              type: 'text',
+              text: { body: messageText },
+            }),
+          });
+          if (waRes.ok) {
+            deliveryStatus = 'sent';
+          } else {
+            const errJson = await waRes.json().catch(() => ({}));
+            cloudError = (errJson as { error?: { message?: string } })?.error?.message || `WhatsApp Cloud API returned ${waRes.status}`;
+          }
+        } catch (err) {
+          cloudError = err instanceof Error ? err.message : 'WhatsApp Cloud API request failed';
+        }
+      }
+
+      const savedMsg: WhatsAppMessage = {
+        id: `WA-${Date.now()}`,
+        leadId: targetLead.id,
+        phone: targetLead.whatsapp,
+        sender: 'counselor',
+        body: messageText,
+        timestamp: new Date().toISOString(),
+        deliveryStatus,
+      };
+      whatsappMessages.push(savedMsg);
+
+      return res.json({
+        ok: true,
+        message: savedMsg,
+        cloudApiSent: deliveryStatus === 'sent',
+        cloudError,
+      });
+    } catch (error) {
+      console.error('WhatsApp send error:', error);
+      return res.status(500).json({ ok: false, error: 'Failed to send counselor message.' });
+    }
   });
 
   // Gemini AI Admissions Assistant (Bilingual EN / Bangla + Canonical English Slot Extraction)

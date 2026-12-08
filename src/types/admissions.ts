@@ -99,3 +99,20 @@ export interface ExtractedSlots {
   preferredField?: string;
   counselingMode?: CounselingMode;
 }
+
+export interface WhatsAppMessage {
+  id: string;
+  leadId: string;
+  phone: string;
+  sender: 'student' | 'counselor';
+  body: string;
+  timestamp: string;
+  deliveryStatus: 'received' | 'sent' | 'delivered' | 'simulated';
+}
+
+export interface WhatsAppIntegrationStatus {
+  cloudApiConfigured: boolean;
+  webhookSecretConfigured: boolean;
+  verifyTokenConfigured: boolean;
+}
+

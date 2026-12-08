@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   CheckCircle2,
   ChevronDown,
@@ -33,6 +33,34 @@ import type {
 } from './types/admissions';
 
 const LOGO_URL = '/assets/aistudio/4ueducationlogoa_9a76d6ba.png';
+const HERO_YOUTUBE_ID = '4xylp2YaR28';
+
+interface YouTubePlayerInstance {
+  mute: () => void;
+  playVideo: () => void;
+  seekTo: (seconds: number, allowSeekAhead: boolean) => void;
+  getCurrentTime: () => number;
+  destroy: () => void;
+}
+
+declare global {
+  interface Window {
+    YT?: {
+      Player: new (
+        element: HTMLElement | string,
+        options: {
+          videoId: string;
+          playerVars?: Record<string, number | string>;
+          events?: {
+            onReady?: (event: { target: YouTubePlayerInstance }) => void;
+            onStateChange?: (event: { data: number; target: YouTubePlayerInstance }) => void;
+          };
+        }
+      ) => YouTubePlayerInstance;
+    };
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
 
 export default function App() {
   const [language, setLanguage] = useState<Language>('en');
@@ -53,10 +81,87 @@ export default function App() {
   // Live Leads & Pipeline Modal State
   const [leads, setLeads] = useState<LeadRecord[]>([]);
   const [latestSheetRow, setLatestSheetRow] = useState<Record<string, unknown> | null>(null);
-  const [modalTab, setModalTab] = useState<'pipeline' | 'apis' | 'supabase' | 'firebase' | 'sheets' | null>(null);
+  const [modalTab, setModalTab] = useState<
+    'pipeline' | 'whatsapp' | 'apis' | 'supabase' | 'firebase' | 'sheets' | null
+  >(null);
+
+  // Hero YouTube Background Video (First 18s Loop)
+  const ytContainerRef = useRef<HTMLDivElement>(null);
+  const [heroVideoReady, setHeroVideoReady] = useState(false);
 
   // Toast State
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    let player: YouTubePlayerInstance | null = null;
+    let loopTimer: number | undefined;
+    let disposed = false;
+
+    const initPlayer = () => {
+      if (disposed || !ytContainerRef.current || !window.YT?.Player) return;
+      player = new window.YT.Player(ytContainerRef.current, {
+        videoId: HERO_YOUTUBE_ID,
+        playerVars: {
+          autoplay: 1,
+          mute: 1,
+          playsinline: 1,
+          controls: 0,
+          disablekb: 1,
+          modestbranding: 1,
+          rel: 0,
+          start: 0,
+          iv_load_policy: 3,
+          fs: 0,
+        },
+        events: {
+          onReady: (event) => {
+            if (disposed) return;
+            event.target.mute();
+            event.target.playVideo();
+            setHeroVideoReady(true);
+            loopTimer = window.setInterval(() => {
+              if (typeof event.target.getCurrentTime === 'function' && event.target.getCurrentTime() >= 16) {
+                event.target.seekTo(0, true);
+              }
+            }, 250);
+          },
+          onStateChange: (event) => {
+            if (event.data === 0) {
+              event.target.seekTo(0, true);
+              event.target.playVideo();
+            }
+          },
+        },
+      });
+    };
+
+    if (window.YT?.Player) {
+      initPlayer();
+    } else {
+      const existingScript = document.querySelector('script[src="https://www.youtube.com/iframe_api"]');
+      const prevCallback = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        prevCallback?.();
+        initPlayer();
+      };
+      if (!existingScript) {
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        tag.async = true;
+        document.head.appendChild(tag);
+      }
+    }
+
+    return () => {
+      disposed = true;
+      if (loopTimer !== undefined) window.clearInterval(loopTimer);
+      try {
+        player?.destroy();
+      } catch {
+        // Ignore cleanup errors
+      }
+    };
+  }, []);
 
   const t = TRANSLATIONS[language];
   const isBn = language === 'bn';
@@ -264,16 +369,28 @@ export default function App() {
         )}
       </header>
 
-      {/* HERO SECTION (MSU-Inspired Bold Blue Authority Canvas + Crisp White Interactive Card) */}
-      <section id="top" className="relative bg-[#08388C] text-white overflow-hidden">
-        <div className="absolute inset-0">
+      {/* HERO SECTION (16s Looping Campus Video + Subtle Neutral Scrim + Dynamic Neon Eligibility Box) */}
+      <section id="top" className="relative bg-slate-950 text-white overflow-hidden">
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <img
             src={HERO_IMAGE}
             alt="Malaysian University Campus Plaza"
             referrerPolicy="no-referrer"
-            className="w-full h-full object-cover opacity-20"
+            className={`w-full h-full object-cover transition-opacity duration-500 ${
+              heroVideoReady ? 'opacity-0' : 'opacity-100'
+            }`}
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#08388C] via-[#08388C]/95 to-[#1D4ED8]/85" />
+          <div
+            className={`absolute inset-0 overflow-hidden transition-opacity duration-700 ${
+              heroVideoReady ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <div
+              ref={ytContainerRef}
+              className="w-[177.78vh] min-w-full h-[56.25vw] min-h-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
+            />
+          </div>
+          <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/35 to-black/20" />
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-16">
@@ -710,6 +827,14 @@ export default function App() {
               >
                 <Layers className="w-4 h-4" />
                 <span>{t.backendBanner.openPipelineBtn}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalTab('whatsapp')}
+                className="px-4 py-2.5 rounded-lg bg-[#1D4ED8] hover:bg-[#08388C] text-white text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>WhatsApp Counselor Chat</span>
               </button>
               <button
                 type="button"

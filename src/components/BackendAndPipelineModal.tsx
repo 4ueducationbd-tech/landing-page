@@ -1,15 +1,29 @@
-import React, { useState } from 'react';
-import { X, Copy, Check, Database, Flame, FileSpreadsheet, Layers, Server } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import {
+  X,
+  Copy,
+  Check,
+  Database,
+  Flame,
+  FileSpreadsheet,
+  Layers,
+  Server,
+  MessageCircle,
+  Send,
+  RefreshCw,
+} from 'lucide-react';
 import {
   LEAD_STAGES,
   LEAD_STATUSES,
   type LeadRecord,
   type LeadStage,
   type LeadStatus,
+  type WhatsAppIntegrationStatus,
+  type WhatsAppMessage,
 } from '../types/admissions';
 
 interface BackendAndPipelineModalProps {
-  initialTab: 'pipeline' | 'apis' | 'supabase' | 'firebase' | 'sheets';
+  initialTab: 'pipeline' | 'whatsapp' | 'apis' | 'supabase' | 'firebase' | 'sheets';
   leads: LeadRecord[];
   latestSheetRow: Record<string, unknown> | null;
   onClose: () => void;
@@ -258,6 +272,138 @@ export const BackendAndPipelineModal: React.FC<BackendAndPipelineModalProps> = (
   const [lostReasons, setLostReasons] = useState<Record<string, string>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
 
+  // WhatsApp Counselor Chat state
+  const [waMessages, setWaMessages] = useState<WhatsAppMessage[]>([]);
+  const [waLeads, setWaLeads] = useState<LeadRecord[]>(leads);
+  const [waStatus, setWaStatus] = useState<WhatsAppIntegrationStatus>({
+    cloudApiConfigured: false,
+    webhookSecretConfigured: false,
+    verifyTokenConfigured: false,
+  });
+  const [selectedPhone, setSelectedPhone] = useState<string>('');
+  const [replyText, setReplyText] = useState<string>('');
+  const [sendingReply, setSendingReply] = useState(false);
+  const [loadingWa, setLoadingWa] = useState(false);
+  const [waError, setWaError] = useState<string>('');
+  const waScrollRef = useRef<HTMLDivElement>(null);
+
+  const fetchWhatsAppThreads = async () => {
+    setLoadingWa(true);
+    try {
+      const res = await fetch('/api/whatsapp/messages');
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        setWaMessages(Array.isArray(data.messages) ? data.messages : []);
+        if (Array.isArray(data.leads)) setWaLeads(data.leads);
+        if (data.integration) setWaStatus(data.integration);
+      }
+    } catch {
+      setWaError('Unable to load WhatsApp messages.');
+    } finally {
+      setLoadingWa(false);
+    }
+  };
+
+  useEffect(() => {
+    setWaLeads(leads);
+  }, [leads]);
+
+  useEffect(() => {
+    if (activeTab !== 'whatsapp') return;
+    fetchWhatsAppThreads();
+    const pollId = window.setInterval(fetchWhatsAppThreads, 6000);
+    return () => window.clearInterval(pollId);
+  }, [activeTab]);
+
+  const threads = useMemo(() => {
+    const byPhone = new Map<
+      string,
+      {
+        phone: string;
+        lead?: LeadRecord;
+        messages: WhatsAppMessage[];
+        lastMessage?: WhatsAppMessage;
+      }
+    >();
+
+    for (const l of waLeads) {
+      byPhone.set(l.whatsapp, { phone: l.whatsapp, lead: l, messages: [] });
+    }
+    for (const m of waMessages) {
+      const existing = byPhone.get(m.phone) || {
+        phone: m.phone,
+        lead: waLeads.find((l) => l.id === m.leadId || l.whatsapp === m.phone),
+        messages: [],
+      };
+      existing.messages.push(m);
+      byPhone.set(m.phone, existing);
+    }
+
+    const list = Array.from(byPhone.values()).map((entry) => {
+      const sorted = [...entry.messages].sort(
+        (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+      );
+      return {
+        ...entry,
+        messages: sorted,
+        lastMessage: sorted[sorted.length - 1],
+      };
+    });
+
+    return list.sort((a, b) => {
+      const ta = a.lastMessage ? new Date(a.lastMessage.timestamp).getTime() : 0;
+      const tb = b.lastMessage ? new Date(b.lastMessage.timestamp).getTime() : 0;
+      return tb - ta;
+    });
+  }, [waLeads, waMessages]);
+
+  useEffect(() => {
+    if (!selectedPhone && threads.length > 0) {
+      setSelectedPhone(threads[0].phone);
+    }
+  }, [threads, selectedPhone]);
+
+  const activeThread = useMemo(
+    () => threads.find((t) => t.phone === selectedPhone) || threads[0] || null,
+    [threads, selectedPhone]
+  );
+
+  useEffect(() => {
+    waScrollRef.current?.scrollTo({ top: waScrollRef.current.scrollHeight, behavior: 'smooth' });
+  }, [activeThread?.messages.length]);
+
+  const handleSendCounselorReply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeThread || !replyText.trim() || sendingReply) return;
+    setWaError('');
+    setSendingReply(true);
+    try {
+      const res = await fetch('/api/whatsapp/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: activeThread.phone,
+          leadId: activeThread.lead?.id,
+          body: replyText.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setWaError(data.error || 'Failed to send reply.');
+      } else {
+        setWaMessages((prev) => [...prev, data.message]);
+        setReplyText('');
+        if (data.cloudError) {
+          setWaError(`Saved to thread (Cloud API note: ${data.cloudError})`);
+        }
+      }
+    } catch {
+      setWaError('Network error sending WhatsApp reply.');
+    } finally {
+      setSendingReply(false);
+    }
+  };
+
   const copyText = (id: string, text: string) => {
     navigator.clipboard.writeText(text);
     setCopiedId(id);
@@ -290,6 +436,7 @@ export const BackendAndPipelineModal: React.FC<BackendAndPipelineModalProps> = (
 
   const tabs = [
     { id: 'pipeline' as const, label: 'Admissions Pipeline Tracker', icon: Layers },
+    { id: 'whatsapp' as const, label: 'WhatsApp Counselor Chat', icon: MessageCircle },
     { id: 'apis' as const, label: 'Do We Need APIs?', icon: Server },
     { id: 'supabase' as const, label: 'Supabase (PostgreSQL)', icon: Database },
     { id: 'firebase' as const, label: 'Firebase (Firestore)', icon: Flame },
@@ -479,6 +626,201 @@ export const BackendAndPipelineModal: React.FC<BackendAndPipelineModalProps> = (
                       ))}
                     </tbody>
                   </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'whatsapp' && (
+            <div className="space-y-4">
+              {/* Webhook & Cloud API Status Strip */}
+              <div className="p-3.5 rounded-lg bg-[#EFF6FF] border border-blue-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="flex flex-wrap items-center gap-3 text-[#08388C]">
+                  <span>
+                    <strong>Cloud API:</strong>{' '}
+                    {waStatus.cloudApiConfigured ? 'Live Meta Graph Connected' : 'Demo Thread Mode (Add WHATSAPP_TOKEN to send live)'}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    <strong>Webhook:</strong>{' '}
+                    <code className="font-mono bg-white px-1.5 py-0.5 rounded border border-blue-100">/api/webhooks/whatsapp</code>
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    <strong>HMAC Verification:</strong>{' '}
+                    {waStatus.webhookSecretConfigured ? 'Enforced' : 'Optional (Set WHATSAPP_APP_SECRET)'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={fetchWhatsAppThreads}
+                  disabled={loadingWa}
+                  className="px-3 py-1.5 rounded-lg bg-white border border-blue-200 hover:bg-blue-50 text-[#08388C] font-semibold flex items-center gap-1.5"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingWa ? 'animate-spin' : ''}`} />
+                  <span>Refresh</span>
+                </button>
+              </div>
+
+              {/* Split Thread List + Chat History */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 border border-slate-200 rounded-lg overflow-hidden min-h-[430px]">
+                {/* Left Thread Selector */}
+                <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200 bg-[#F8FAFC] divide-y divide-slate-200 max-h-[460px] overflow-y-auto">
+                  {threads.map((thread) => {
+                    const selected = activeThread?.phone === thread.phone;
+                    return (
+                      <button
+                        key={thread.phone}
+                        type="button"
+                        onClick={() => setSelectedPhone(thread.phone)}
+                        className={`w-full text-left p-3.5 transition-colors ${
+                          selected ? 'bg-[#EFF6FF]' : 'hover:bg-white'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-xs text-slate-900 truncate">
+                            {thread.lead?.full_name || thread.phone}
+                          </span>
+                          <span className="font-mono-nums text-[10px] text-slate-500 shrink-0">
+                            {thread.messages.length} msg
+                          </span>
+                        </div>
+                        <div className="text-[11px] font-mono-nums text-[#1D4ED8] mt-0.5">{thread.phone}</div>
+                        {thread.lead && (
+                          <div className="text-[11px] text-slate-500 mt-0.5 truncate">
+                            {thread.lead.lead_stage} · {thread.lead.lead_status}
+                          </div>
+                        )}
+                        {thread.lastMessage && (
+                          <p className="text-[11px] text-slate-600 mt-1.5 truncate">
+                            {thread.lastMessage.sender === 'counselor' ? 'You: ' : ''}
+                            {thread.lastMessage.body}
+                          </p>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Right Active Conversation */}
+                <div className="lg:col-span-8 flex flex-col bg-white max-h-[460px]">
+                  {activeThread ? (
+                    <>
+                      <div className="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-white">
+                        <div>
+                          <div className="font-display font-bold text-sm text-[#08388C]">
+                            {activeThread.lead?.full_name || activeThread.phone}
+                          </div>
+                          <div className="text-[11px] text-slate-500 font-mono-nums">
+                            {activeThread.phone}
+                            {activeThread.lead
+                              ? ` · ${activeThread.lead.lead_stage} · ${activeThread.lead.counseling_mode}`
+                              : ''}
+                          </div>
+                        </div>
+                        {activeThread.lead && (
+                          <div className="text-xs font-mono-nums font-bold text-[#F97316]">
+                            Score {activeThread.lead.score}/100
+                          </div>
+                        )}
+                      </div>
+
+                      <div ref={waScrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#F8FAFC]">
+                        {activeThread.messages.length === 0 ? (
+                          <div className="text-xs text-slate-500 text-center py-10">
+                            No WhatsApp messages logged yet for this student. Send a counselor follow-up below.
+                          </div>
+                        ) : (
+                          activeThread.messages.map((msg) => {
+                            const isCounselor = msg.sender === 'counselor';
+                            return (
+                              <div
+                                key={msg.id}
+                                className={`flex ${isCounselor ? 'justify-end' : 'justify-start'}`}
+                              >
+                                <div
+                                  className={`max-w-[82%] px-3.5 py-2.5 rounded-lg text-xs leading-relaxed ${
+                                    isCounselor
+                                      ? 'bg-[#08388C] text-white'
+                                      : 'bg-white border border-slate-200 text-slate-800'
+                                  }`}
+                                >
+                                  <p>{msg.body}</p>
+                                  <div
+                                    className={`text-[10px] mt-1 font-mono-nums ${
+                                      isCounselor ? 'text-blue-200' : 'text-slate-400'
+                                    }`}
+                                  >
+                                    {isCounselor ? 'Counselor' : 'Student'} ·{' '}
+                                    {new Date(msg.timestamp).toLocaleTimeString([], {
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                    })}{' '}
+                                    · {msg.deliveryStatus}
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+
+                      {waError && (
+                        <div className="px-4 py-2 bg-amber-50 border-t border-amber-200 text-[11px] text-amber-800">
+                          {waError}
+                        </div>
+                      )}
+
+                      {/* Quick Templates + Composer */}
+                      <div className="p-3 border-t border-slate-200 bg-white space-y-2">
+                        <div className="flex flex-wrap gap-1.5">
+                          {[
+                            {
+                              label: 'Offer Letter Update',
+                              text: 'Good news! Your Malaysian university Offer Letter is ready. Please share your passport scan to begin EMGS submission.',
+                            },
+                            {
+                              label: 'Khulna Office Visit',
+                              text: 'You are welcome to visit our Khulna office tomorrow between 10:30 AM and 5:00 PM with your SSC/HSC transcripts.',
+                            },
+                            {
+                              label: 'Document Reminder',
+                              text: 'Reminder: Please send your passport bio-page, SSC/HSC marksheets, and MOI/IELTS certificate so we can submit your file.',
+                            },
+                          ].map((tpl) => (
+                            <button
+                              key={tpl.label}
+                              type="button"
+                              onClick={() => setReplyText(tpl.text)}
+                              className="px-2.5 py-1 rounded border border-slate-200 hover:border-[#1D4ED8] text-[11px] font-medium text-slate-700 hover:text-[#08388C]"
+                            >
+                              {tpl.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        <form onSubmit={handleSendCounselorReply} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={replyText}
+                            onChange={(e) => setReplyText(e.target.value)}
+                            placeholder="Write WhatsApp counselor reply..."
+                            className="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
+                          />
+                          <button
+                            type="submit"
+                            disabled={sendingReply || !replyText.trim()}
+                            className="px-4 py-2 rounded-lg bg-[#F97316] hover:bg-[#EA580C] disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                            <span>{sendingReply ? 'Sending...' : 'Send Reply'}</span>
+                          </button>
+                        </form>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="p-8 text-xs text-slate-500">Select a student thread to view messages.</div>
+                  )}
                 </div>
               </div>
             </div>
