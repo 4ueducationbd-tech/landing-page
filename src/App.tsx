@@ -19,7 +19,11 @@ import {
   ClipboardCheck,
   ShieldCheck,
   FileEdit,
+  LogIn,
+  UserCheck,
+  Calculator,
 } from 'lucide-react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import { TRANSLATIONS } from './data/i18n';
 import {
   UNIVERSITIES,
@@ -30,7 +34,18 @@ import {
 import { EligibilityForm } from './components/EligibilityForm';
 import { AiAssistantWidget } from './components/AiAssistantWidget';
 import { BackendAndPipelineModal } from './components/BackendAndPipelineModal';
+import { AuthModal } from './components/AuthModal';
+import { SpotlightCard } from './components/SpotlightCard';
+import { InteractiveToolsSection } from './components/InteractiveToolsSection';
+import {
+  auth,
+  fetchUserLeadsFromFirestore,
+  isAdminUser,
+  saveLeadToFirestore,
+  updateLeadInFirestore,
+} from './lib/firebase';
 import type {
+  AuthSessionUser,
   DegreeLevel,
   Language,
   LeadRecord,
@@ -101,6 +116,21 @@ export default function App() {
 
   // Toast State
   const [toast, setToast] = useState<string | null>(null);
+
+  // Firebase & Server Session Auth State (Bearer token held strictly in memory)
+  const [authReady, setAuthReady] = useState(false);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [sessionUser, setSessionUser] = useState<AuthSessionUser | null>(null);
+  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [cloudLeads, setCloudLeads] = useState<LeadRecord[]>([]);
+  const [showAllUniversities, setShowAllUniversities] = useState(false);
+
+  // Global Mouse & Scroll Interaction State (Zero React re-render lag via refs)
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [heroPointer, setHeroPointer] = useState({ x: 50, y: 50, active: false });
+  const auraRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let player: YouTubePlayerInstance | null = null;
@@ -183,6 +213,86 @@ export default function App() {
   };
 
   useEffect(() => {
+    const handleScroll = () => {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      if (scrollable > 0) {
+        setScrollProgress(Math.min(1, Math.max(0, window.scrollY / scrollable)));
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  // Whole-website GPU mouse-tracking aura & subtle accent ring
+  useEffect(() => {
+    const auraEl = auraRef.current;
+    const ringEl = ringRef.current;
+    if (!auraEl || !ringEl) return;
+
+    let rafId = 0;
+    let latestX = -200;
+    let latestY = -200;
+
+    const commitPointer = () => {
+      rafId = 0;
+      auraEl.style.setProperty('--mx', `${latestX}px`);
+      auraEl.style.setProperty('--my', `${latestY}px`);
+      auraEl.style.opacity = '1';
+      ringEl.style.setProperty('--mx', `${latestX}px`);
+      ringEl.style.setProperty('--my', `${latestY}px`);
+      ringEl.style.opacity = '1';
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      latestX = e.clientX;
+      latestY = e.clientY;
+      if (!rafId) rafId = window.requestAnimationFrame(commitPointer);
+    };
+
+    const onPointerLeave = () => {
+      auraEl.style.opacity = '0';
+      ringEl.style.opacity = '0';
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    document.addEventListener('pointerleave', onPointerLeave);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('pointerleave', onPointerLeave);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (user) => {
+      setCurrentUser(user);
+      setAuthReady(true);
+      if (user) {
+        try {
+          const userLeads = await fetchUserLeadsFromFirestore(user);
+          setCloudLeads(userLeads);
+          if (isAdminUser(user) && userLeads.length > 0) {
+            setLeads((prev) => {
+              const seen = new Set(prev.map((l) => l.id));
+              const merged = [...prev];
+              for (const cl of userLeads) {
+                if (!seen.has(cl.id)) merged.unshift(cl);
+              }
+              return merged;
+            });
+          }
+        } catch {
+          // Keep local Express seed leads active if Firestore rules or verification pending
+        }
+      } else {
+        setCloudLeads([]);
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
     fetch('/api/v1/leads')
       .then((res) => res.json())
       .then((data) => {
@@ -195,12 +305,36 @@ export default function App() {
       });
   }, []);
 
+  const isAuthed = Boolean(sessionUser || currentUser);
+  const authedFirstName = (sessionUser?.displayName || currentUser?.displayName || 'PORTAL').split(' ')[0].toUpperCase();
+
   const handleLeadIngested = (lead: LeadRecord, sheetRow: Record<string, unknown>) => {
     setLeads((prev) => {
       const exists = prev.some((l) => l.id === lead.id);
       return exists ? prev.map((l) => (l.id === lead.id ? lead : l)) : [lead, ...prev];
     });
     setLatestSheetRow(sheetRow);
+
+    if (sessionUser) {
+      setCloudLeads((prev) => {
+        const exists = prev.some((l) => l.id === lead.id);
+        return exists ? prev.map((l) => (l.id === lead.id ? lead : l)) : [lead, ...prev];
+      });
+    }
+
+    if (currentUser && currentUser.emailVerified) {
+      saveLeadToFirestore(lead, currentUser)
+        .then(() => {
+          setCloudLeads((prev) => {
+            const exists = prev.some((l) => l.id === lead.id);
+            return exists ? prev.map((l) => (l.id === lead.id ? lead : l)) : [lead, ...prev];
+          });
+        })
+        .catch(() => {
+          // Handled inside saveLeadToFirestore telemetry
+        });
+    }
+
     showToast(
       language === 'bn'
         ? `${lead.full_name} — আপনার প্রোফাইল "New Application" পাইপলাইনে সেভ হয়েছে (${lead.score}/100)`
@@ -221,6 +355,9 @@ export default function App() {
     if (res.ok && data.ok) {
       setLeads((prev) => prev.map((l) => (l.id === id ? data.lead : l)));
       setLatestSheetRow(data.googleSheetRow);
+      if (isAdminUser(currentUser)) {
+        updateLeadInFirestore(id, payload).catch(() => undefined);
+      }
       showToast(`Updated ${data.lead.full_name}: ${data.lead.lead_stage} · ${data.lead.lead_status}`);
     }
   };
@@ -232,6 +369,13 @@ export default function App() {
       return cityMatch && levelMatch;
     });
   }, [cityFilter, levelFilter]);
+
+  const displayedUniversities = useMemo(() => {
+    if (showAllUniversities || cityFilter !== 'ALL' || levelFilter !== 'ALL') {
+      return filteredUniversities;
+    }
+    return filteredUniversities.slice(0, 6);
+  }, [filteredUniversities, showAllUniversities, cityFilter, levelFilter]);
 
   const toggleDoc = (id: string) => {
     setCheckedDocs((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
@@ -257,23 +401,54 @@ export default function App() {
 
   return (
     <div className={`min-h-screen flex flex-col bg-white text-slate-900 ${isBn ? 'font-bangla' : ''}`}>
+      {/* WHOLE-WEBSITE GLOBAL MOUSE SPOTLIGHT & ACCENT RING */}
+      <div ref={auraRef} aria-hidden="true" className="global-mouse-aura" />
+      <div ref={ringRef} aria-hidden="true" className="global-mouse-ring" />
+
+      {/* GPU SCROLL PROGRESS INDICATOR */}
+      <div aria-hidden="true" className="fixed top-0 left-0 right-0 h-[3px] z-50 pointer-events-none bg-transparent">
+        <div
+          className="h-full bg-[#F97316] origin-left transition-transform duration-75"
+          style={{ transform: `scaleX(${scrollProgress})` }}
+        />
+      </div>
+
       {/* MSU-STYLE RIGHT-SIDE FLOATING VERTICAL NAVBAR (Desktop) */}
       <aside
         aria-label="Primary right navigation"
-        className="hidden md:flex flex-col gap-1.5 fixed right-0 top-14 z-40 w-[164px]"
+        className="hidden md:flex flex-col gap-1 fixed right-0 top-10 z-40 w-[166px]"
       >
         <button
           type="button"
           onClick={() => setMobileMenuOpen(true)}
-          className="w-full px-3.5 py-2.5 bg-[#08388C]/95 hover:bg-[#1D4ED8] text-white text-xs font-bold tracking-wide flex items-center gap-2.5 shadow-md transition-colors text-left"
+          className="w-full px-3.5 py-2 bg-[#08388C]/95 hover:bg-[#1D4ED8] text-white text-xs font-bold tracking-wide flex items-center gap-2.5 shadow-md transition-colors text-left"
         >
           <Menu className="w-4 h-4 shrink-0" />
           <span className="truncate">{language === 'bn' ? 'মেনু' : 'MENU'}</span>
         </button>
 
+        <button
+          type="button"
+          onClick={() => setAuthModalOpen(true)}
+          className="w-full px-3.5 py-2 bg-[#1D4ED8]/95 hover:bg-[#08388C] text-white text-xs font-bold tracking-wide flex items-center gap-2.5 shadow-md transition-colors text-left"
+        >
+          {isAuthed ? (
+            <UserCheck className="w-4 h-4 text-[#FDBA74] shrink-0" />
+          ) : (
+            <LogIn className="w-4 h-4 text-[#FDBA74] shrink-0" />
+          )}
+          <span className="truncate">
+            {(authReady || sessionUser) && isAuthed
+              ? authedFirstName
+              : language === 'bn'
+              ? 'লগইন / সাইনআপ'
+              : 'SIGN IN / UP'}
+          </span>
+        </button>
+
         <a
           href="#eligibility-form"
-          className="w-full px-3.5 py-2.5 bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-bold tracking-wide flex items-center gap-2.5 shadow-md transition-colors"
+          className="w-full px-3.5 py-2 bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-bold tracking-wide flex items-center gap-2.5 shadow-md transition-colors"
         >
           <FileEdit className="w-4 h-4 shrink-0" />
           <span className="truncate">{language === 'bn' ? 'আবেদন করুন' : 'APPLY NOW'}</span>
@@ -352,7 +527,15 @@ export default function App() {
       </aside>
 
       {/* MOBILE FLOATING RIGHT CONTROLS */}
-      <div className="flex md:hidden fixed top-3 right-3 z-40 items-center gap-2">
+      <div className="flex md:hidden fixed top-3 right-3 z-40 items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setAuthModalOpen(true)}
+          className="px-2.5 py-2 rounded-lg bg-white/95 border border-slate-200 text-[#08388C] text-xs font-bold flex items-center gap-1 shadow-md"
+        >
+          {isAuthed ? <UserCheck className="w-3.5 h-3.5 text-[#F97316]" /> : <LogIn className="w-3.5 h-3.5 text-[#F97316]" />}
+          <span>{isAuthed ? (language === 'bn' ? 'পোর্টাল' : 'Portal') : language === 'bn' ? 'লগইন' : 'Login'}</span>
+        </button>
         <div className="inline-flex items-center p-0.5 rounded-lg bg-white/95 border border-slate-200 shadow-md">
           <button
             type="button"
@@ -430,6 +613,23 @@ export default function App() {
                   type="button"
                   onClick={() => {
                     setMobileMenuOpen(false);
+                    setAuthModalOpen(true);
+                  }}
+                  className="w-full py-2.5 px-3 rounded-lg bg-[#08388C] text-white text-xs font-semibold text-left flex items-center gap-2"
+                >
+                  {isAuthed ? <UserCheck className="w-4 h-4 text-[#FDBA74]" /> : <LogIn className="w-4 h-4 text-[#FDBA74]" />}
+                  <span>
+                    {isAuthed
+                      ? `${sessionUser?.displayName || currentUser?.displayName || 'Account'} (${cloudLeads.length})`
+                      : language === 'bn'
+                      ? 'লগইন / সাইন আপ করুন'
+                      : 'Sign In / Create Account'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
                     setModalTab('pipeline');
                   }}
                   className="w-full py-2.5 px-3 rounded-lg bg-[#EFF6FF] text-[#08388C] text-xs font-semibold text-left flex items-center gap-2"
@@ -473,8 +673,20 @@ export default function App() {
         </div>
       )}
 
-      {/* MSU-INSPIRED FULL-SCREEN HERO VIDEO SHOWCASE (First 16s Loop) */}
-      <section id="top" className="relative h-[92vh] min-h-[580px] lg:h-[100svh] bg-slate-950 text-white overflow-hidden flex items-center justify-center">
+      {/* MSU-INSPIRED FULL-SCREEN HERO VIDEO SHOWCASE (First 16s Loop + Cursor Spotlight) */}
+      <section
+        id="top"
+        onMouseMove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          setHeroPointer({
+            x: ((e.clientX - rect.left) / rect.width) * 100,
+            y: ((e.clientY - rect.top) / rect.height) * 100,
+            active: true,
+          });
+        }}
+        onMouseLeave={() => setHeroPointer((prev) => ({ ...prev, active: false }))}
+        className="relative h-[92vh] min-h-[580px] lg:h-[100svh] bg-slate-950 text-white overflow-hidden flex items-center justify-center"
+      >
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <img
             src={HERO_IMAGE}
@@ -495,6 +707,14 @@ export default function App() {
             />
           </div>
           <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/30 to-black/55" />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 transition-opacity duration-300"
+            style={{
+              opacity: heroPointer.active ? 1 : 0,
+              background: `radial-gradient(560px circle at ${heroPointer.x}% ${heroPointer.y}%, rgba(249, 115, 22, 0.16), rgba(29, 78, 216, 0.14) 45%, transparent 72%)`,
+            }}
+          />
         </div>
 
         {/* Top-Left Brand Mark over Hero */}
@@ -559,7 +779,7 @@ export default function App() {
 
       {/* FULL-WIDTH 4-COLUMN INSTITUTIONAL KPI STRIP */}
       <section className="bg-[#EFF6FF] border-b border-blue-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:pr-48 xl:pr-44 py-7">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
             {t.hero.stats.map((stat) => (
               <div key={stat.label} className="flex flex-col">
@@ -575,7 +795,7 @@ export default function App() {
 
       {/* DEDICATED 30-SECOND ELIGIBILITY SECTION (Dynamic Orange Neon Box + Academics First) */}
       <section id="eligibility-form" className="py-14 lg:py-16 bg-[#F8FAFC] border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:pr-48 xl:pr-44">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-6 space-y-5">
               <div className="text-xs font-semibold text-[#F97316]">4U Education · Malaysia Admissions</div>
@@ -623,6 +843,7 @@ export default function App() {
               <EligibilityForm
                 language={language}
                 preselectedField={preselectedField}
+                authToken={authToken}
                 onLeadIngested={handleLeadIngested}
               />
             </div>
@@ -630,9 +851,9 @@ export default function App() {
         </div>
       </section>
 
-      {/* MALAYSIAN UNIVERSITY DIRECTORY */}
+      {/* MALAYSIAN UNIVERSITY DIRECTORY (All 19 Official 4U Education Partners) */}
       <section id="universities" className="py-16 lg:py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:pr-48 xl:pr-44 space-y-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="max-w-2xl space-y-2">
               <div className="text-xs font-semibold text-[#F97316]">{t.universities.sectionKicker}</div>
@@ -652,10 +873,14 @@ export default function App() {
               >
                 <option value="ALL">{t.universities.allCities}</option>
                 <option value="Kuala Lumpur">Kuala Lumpur</option>
+                <option value="Petaling Jaya">Petaling Jaya</option>
                 <option value="Shah Alam">Shah Alam</option>
                 <option value="Subang Jaya">Subang Jaya</option>
-                <option value="Bandar Sunway">Bandar Sunway</option>
+                <option value="Putrajaya">Putrajaya</option>
+                <option value="Cyberjaya">Cyberjaya</option>
                 <option value="Johor Bahru">Johor Bahru</option>
+                <option value="Kuching">Kuching</option>
+                <option value="Nilai">Nilai</option>
               </select>
 
               <select
@@ -674,59 +899,86 @@ export default function App() {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredUniversities.map((uni) => (
-              <article
+          <div className="md:hidden text-xs font-semibold text-[#1D4ED8] flex items-center justify-between">
+            <span>{isBn ? 'বিশ্ববিদ্যালয় দেখতে পাশে সোয়াইপ করুন →' : 'Swipe cards to explore universities →'}</span>
+          </div>
+
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 md:pb-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-6 md:overflow-visible no-scrollbar">
+            {displayedUniversities.map((uni) => (
+              <SpotlightCard
                 key={uni.id}
-                className="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col hover:border-[#1D4ED8] transition-colors"
+                className="min-w-[82vw] sm:min-w-[58vw] md:min-w-0 snap-center bg-white rounded-xl border border-slate-200 overflow-hidden hover:border-[#1D4ED8] transition-colors"
               >
-                <div className="relative h-48 bg-gradient-to-br from-[#08388C] to-[#1D4ED8]">
-                  <img
-                    src={uni.image}
-                    alt={uni.name}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/15 to-transparent" />
-                  <div className="absolute bottom-3 left-4 right-4 text-white">
-                    <div className="text-[11px] font-medium text-blue-200">{uni.city}</div>
-                    <h3 className="font-display font-bold text-lg leading-snug">{uni.name}</h3>
-                  </div>
-                </div>
-
-                <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                  <div className="space-y-2.5">
-                    <div className="text-xs font-medium text-slate-500">
-                      {uni.ranking} · {uni.acceptsMoi ? t.universities.moiAccepted : t.universities.ieltsRequired}
+                <article className="flex-1 flex flex-col">
+                  <div className="relative h-48 bg-gradient-to-br from-[#08388C] to-[#1D4ED8]">
+                    <img
+                      src={uni.image}
+                      alt={uni.name}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-transparent" />
+                    <div className="absolute top-3 right-3 px-2.5 py-1 rounded bg-[#08388C]/90 text-[11px] font-bold text-[#FDBA74] border border-white/15">
+                      {uni.availableProgramsCount} {isBn ? 'টি প্রোগ্রাম' : 'Programs'}
                     </div>
-
-                    <div className="flex items-baseline justify-between pt-1 border-t border-slate-100">
-                      <span className="text-xs text-slate-500">{t.universities.tuitionLabel}</span>
-                      <span className="font-mono-nums text-sm font-bold text-[#08388C]">{uni.tuitionRange}</span>
+                    <div className="absolute bottom-3 left-4 right-4 text-white">
+                      <div className="text-[11px] font-medium text-blue-200">{uni.city}</div>
+                      <h3 className="font-display font-bold text-lg leading-snug">{uni.name}</h3>
                     </div>
-
-                    <p className="text-xs font-semibold text-[#EA580C]">{uni.scholarship}</p>
-                    <p className="text-xs text-slate-600">{uni.levels.join(' · ')}</p>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setSelectedUniversity(uni)}
-                    className="w-full py-2.5 px-4 rounded-lg bg-[#EFF6FF] hover:bg-[#1D4ED8] text-[#08388C] hover:text-white text-xs font-semibold transition-colors"
-                  >
-                    {t.universities.viewDetails}
-                  </button>
-                </div>
-              </article>
+                  <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                    <div className="space-y-2.5">
+                      <div className="text-xs font-medium text-slate-500">
+                        {uni.ranking} · {uni.acceptsMoi ? t.universities.moiAccepted : t.universities.ieltsRequired}
+                      </div>
+
+                      <div className="flex items-baseline justify-between pt-1 border-t border-slate-100">
+                        <span className="text-xs text-slate-500">{t.universities.tuitionLabel}</span>
+                        <span className="font-mono-nums text-sm font-bold text-[#08388C]">{uni.tuitionRange}</span>
+                      </div>
+
+                      <p className="text-xs font-semibold text-[#EA580C]">{uni.scholarship}</p>
+                      <p className="text-xs text-slate-600">{uni.levels.join(' · ')}</p>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedUniversity(uni)}
+                      className="w-full py-2.5 px-4 rounded-lg bg-[#EFF6FF] hover:bg-[#1D4ED8] text-[#08388C] hover:text-white text-xs font-semibold transition-colors"
+                    >
+                      {t.universities.viewDetails}
+                    </button>
+                  </div>
+                </article>
+              </SpotlightCard>
             ))}
           </div>
+
+          {filteredUniversities.length > 6 && cityFilter === 'ALL' && levelFilter === 'ALL' && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => setShowAllUniversities((prev) => !prev)}
+                className="px-6 py-3 rounded-xl bg-[#EFF6FF] hover:bg-[#08388C] text-[#08388C] hover:text-white border border-blue-200 text-xs sm:text-sm font-bold transition-colors"
+              >
+                {showAllUniversities
+                  ? isBn
+                    ? 'সংক্ষিপ্ত তালিকা দেখুন'
+                    : 'Show Featured 6 Universities'
+                  : isBn
+                  ? `সব ১৯টি মালয়েশিয়ান পার্টনার বিশ্ববিদ্যালয় দেখুন (+${filteredUniversities.length - 6}টি)`
+                  : `View All ${filteredUniversities.length} Official Partner Universities`}
+              </button>
+            </div>
+          )}
         </div>
       </section>
 
       {/* HIGH-DEMAND PROGRAMS */}
       <section id="programs" className="py-16 bg-[#F8FAFC] border-y border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:pr-48 xl:pr-44 space-y-8">
           <div className="max-w-2xl space-y-2">
             <div className="text-xs font-semibold text-[#F97316]">{t.programs.kicker}</div>
             <h2 className="font-display font-bold text-2xl sm:text-3xl text-[#08388C]">{t.programs.title}</h2>
@@ -735,38 +987,43 @@ export default function App() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {t.programs.items.map((prog, index) => (
-              <div
+              <SpotlightCard
                 key={prog.title}
-                className="bg-white p-6 rounded-xl border border-slate-200 flex flex-col justify-between space-y-4"
+                className="bg-white p-6 rounded-xl border border-slate-200 hover:border-[#1D4ED8] transition-colors"
               >
-                <div className="space-y-2">
-                  <div className="text-xs font-semibold text-[#1D4ED8] font-mono-nums">
-                    0{index + 1}. {prog.unis}
+                <div className="flex-1 flex flex-col justify-between space-y-4">
+                  <div className="space-y-2">
+                    <div className="text-xs font-semibold text-[#1D4ED8] font-mono-nums">
+                      0{index + 1}. {prog.unis}
+                    </div>
+                    <h3 className="font-display font-bold text-lg text-slate-900">{prog.title}</h3>
+                    <div className="text-xs text-slate-500">
+                      {prog.duration} · <span className="font-mono-nums font-semibold text-[#08388C]">{prog.tuition}</span>
+                    </div>
                   </div>
-                  <h3 className="font-display font-bold text-lg text-slate-900">{prog.title}</h3>
-                  <div className="text-xs text-slate-500">
-                    {prog.duration} · <span className="font-mono-nums font-semibold text-[#08388C]">{prog.tuition}</span>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => scrollToFormWithField(prog.fieldKey)}
+                      className="text-xs font-semibold text-[#EA580C] hover:underline inline-flex items-center gap-1"
+                    >
+                      <span>{t.programs.ctaLabel}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => scrollToFormWithField(prog.fieldKey)}
-                    className="text-xs font-semibold text-[#EA580C] hover:underline inline-flex items-center gap-1"
-                  >
-                    <span>{t.programs.ctaLabel}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
+              </SpotlightCard>
             ))}
           </div>
         </div>
       </section>
 
+      {/* INTERACTIVE SCHOLARSHIP CALCULATOR & EMGS SIMULATOR */}
+      <InteractiveToolsSection language={language} onApplyWithBudget={scrollToFormWithField} />
+
       {/* WHY MALAYSIA & 4-STEP TIMELINE */}
       <section className="py-16 lg:py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:pr-48 xl:pr-44 space-y-12">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
             <div className="lg:col-span-6 space-y-6">
               <div className="space-y-2">
@@ -812,7 +1069,7 @@ export default function App() {
 
       {/* MALAYSIA APPLICATION DOCUMENT CHECKLIST */}
       <section id="checklist" className="py-16 bg-[#08388C] text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:pr-48 xl:pr-44">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             <div className="lg:col-span-5 space-y-5">
               <div className="text-xs font-semibold text-[#FDBA74]">{t.checklist.kicker}</div>
@@ -885,7 +1142,7 @@ export default function App() {
 
       {/* EMGS VISA GUIDE & VERIFIED STUDENT STORIES */}
       <section id="visa-guide" className="py-16 lg:py-20 bg-[#F8FAFC] border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-14">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:pr-48 xl:pr-44 space-y-14">
           <div className="space-y-6">
             <div className="space-y-1.5">
               <div className="text-xs font-semibold text-[#F97316]">{t.visaAndStories.visaKicker}</div>
@@ -894,15 +1151,20 @@ export default function App() {
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {t.visaAndStories.visaCards.map((card) => (
-                <div key={card.title} className="bg-white p-6 rounded-xl border border-slate-200 space-y-2.5">
-                  <div className="text-xs font-medium text-slate-500">
-                    {card.category} · {card.readTime}
+                <SpotlightCard
+                  key={card.title}
+                  className="bg-white p-6 rounded-xl border border-slate-200 hover:border-[#1D4ED8] transition-colors"
+                >
+                  <div className="space-y-2.5">
+                    <div className="text-xs font-medium text-slate-500">
+                      {card.category} · {card.readTime}
+                    </div>
+                    <h3 className="font-display font-bold text-base text-[#08388C] leading-snug">{card.title}</h3>
+                    <p className="text-xs text-slate-600 leading-relaxed">{card.summary}</p>
                   </div>
-                  <h3 className="font-display font-bold text-base text-[#08388C] leading-snug">{card.title}</h3>
-                  <p className="text-xs text-slate-600 leading-relaxed">{card.summary}</p>
-                </div>
+                </SpotlightCard>
               ))}
             </div>
           </div>
@@ -944,7 +1206,7 @@ export default function App() {
 
       {/* FAQ SECTION */}
       <section id="faq" className="py-16 bg-white">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-6">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 md:pr-48 xl:pr-44 space-y-6">
           <div className="space-y-1.5">
             <div className="text-xs font-semibold text-[#F97316]">{t.faq.kicker}</div>
             <h2 className="font-display font-bold text-2xl sm:text-3xl text-[#08388C]">{t.faq.title}</h2>
@@ -979,7 +1241,7 @@ export default function App() {
 
       {/* TEAM PIPELINE & BACKEND GUIDE BANNER */}
       <section className="py-12 bg-[#EFF6FF] border-t border-blue-100">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:pr-48 xl:pr-44">
           <div className="bg-white p-6 sm:p-8 rounded-xl border border-blue-200 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="max-w-2xl space-y-2">
               <div className="text-xs font-semibold text-[#F97316]">{t.backendBanner.kicker}</div>
@@ -1017,8 +1279,8 @@ export default function App() {
       </section>
 
       {/* QUIET INSTITUTIONAL FOOTER */}
-      <footer className="bg-[#08388C] text-white py-12 border-t border-blue-900 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-8">
+      <footer className="bg-[#08388C] text-white pt-12 pb-20 md:pb-12 border-t border-blue-900 mt-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:pr-48 xl:pr-44 space-y-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-8 border-b border-white/15">
             <div className="space-y-3 max-w-md">
               <div className="inline-block bg-white px-3 py-1.5 rounded-lg">
@@ -1045,7 +1307,7 @@ export default function App() {
 
             <div className="flex flex-wrap gap-3">
               <a
-                href="https://wa.me/8801711000000"
+                href="https://wa.me/60194240616"
                 target="_blank"
                 rel="noreferrer"
                 className="px-4 py-2.5 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap"
@@ -1176,14 +1438,90 @@ export default function App() {
         />
       )}
 
+      {/* AUTH / STUDENT PORTAL MODAL */}
+      {authModalOpen && (
+        <AuthModal
+          language={language}
+          firebaseUser={currentUser}
+          sessionUser={sessionUser}
+          cloudLeads={cloudLeads}
+          onClose={() => setAuthModalOpen(false)}
+          onServerAuthSuccess={(user, token, msg) => {
+            setSessionUser(user);
+            setAuthToken(token);
+            showToast(msg);
+            fetch('/api/auth/leads', {
+              headers: { Authorization: `Bearer ${token}` },
+            })
+              .then((r) => r.json())
+              .then((d) => {
+                if (d.ok && Array.isArray(d.leads)) setCloudLeads(d.leads);
+              })
+              .catch(() => undefined);
+          }}
+          onFirebaseAuthSuccess={(user, msg) => {
+            setCurrentUser(user);
+            showToast(msg);
+          }}
+          onSignOutAll={() => {
+            setSessionUser(null);
+            setAuthToken(null);
+            setCurrentUser(null);
+            setCloudLeads([]);
+            showToast(isBn ? 'লগআউট সম্পন্ন হয়েছে।' : 'Signed out successfully.');
+          }}
+          onOpenAdminTab={(tab) => setModalTab(tab)}
+        />
+      )}
+
+      {/* COMPACT THUMB-FRIENDLY MOBILE QUICK DOCK (< 15% Viewport Cap) */}
+      <nav
+        aria-label="Mobile quick dock"
+        className="md:hidden fixed bottom-3 left-3 right-24 z-40 h-12 rounded-xl bg-[#08388C]/95 backdrop-blur-md border border-blue-700 shadow-xl flex items-center justify-around px-1 text-white"
+      >
+        <a
+          href="#eligibility-form"
+          className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-bold active:scale-95 transition-transform whitespace-nowrap"
+        >
+          <FileEdit className="w-3.5 h-3.5 text-[#F97316]" />
+          <span>{isBn ? 'যোগ্যতা' : 'Apply'}</span>
+        </a>
+        <a
+          href="#interactive-tools"
+          className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-bold active:scale-95 transition-transform whitespace-nowrap"
+        >
+          <Calculator className="w-3.5 h-3.5 text-[#FDBA74]" />
+          <span>{isBn ? 'খরচ' : 'Tools'}</span>
+        </a>
+        <a
+          href="#universities"
+          className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-bold active:scale-95 transition-transform whitespace-nowrap"
+        >
+          <Building2 className="w-3.5 h-3.5 text-blue-200" />
+          <span>{isBn ? 'ক্যাম্পাস' : 'Unis'}</span>
+        </a>
+        <button
+          type="button"
+          onClick={() => setAuthModalOpen(true)}
+          className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-bold active:scale-95 transition-transform whitespace-nowrap"
+        >
+          {isAuthed ? (
+            <UserCheck className="w-3.5 h-3.5 text-[#F97316]" />
+          ) : (
+            <LogIn className="w-3.5 h-3.5 text-[#F97316]" />
+          )}
+          <span>{isAuthed ? (isBn ? 'পোর্টাল' : 'Portal') : isBn ? 'লগইন' : 'Login'}</span>
+        </button>
+      </nav>
+
       {/* FLOATING BILINGUAL AI ADMISSIONS ASSISTANT */}
-      <AiAssistantWidget language={language} onLeadIngested={handleLeadIngested} />
+      <AiAssistantWidget language={language} authToken={authToken} onLeadIngested={handleLeadIngested} />
 
       {/* TOAST NOTIFICATION */}
       {toast && (
         <div
           role="status"
-          className="fixed bottom-4 left-4 z-50 max-w-md bg-[#08388C] text-white px-4 py-3 rounded-xl shadow-2xl border border-blue-700 flex items-center gap-2.5 text-xs font-medium"
+          className="fixed bottom-16 md:bottom-4 left-3 sm:left-4 z-50 max-w-md bg-[#08388C] text-white px-4 py-3 rounded-xl shadow-2xl border border-blue-700 flex items-center gap-2.5 text-xs font-medium"
         >
           <CheckCircle2 className="w-4 h-4 text-[#F97316] shrink-0" />
           <span>{toast}</span>

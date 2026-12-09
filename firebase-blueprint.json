@@ -1,0 +1,213 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated student or counselor account profile stored under /users/{userId}.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 150
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student"]
+        },
+        "whatsapp": {
+          "type": "string",
+          "maxLength": 25
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "bn"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "LeadRecord": {
+      "title": "LeadRecord",
+      "description": "Student Malaysia admissions eligibility & pipeline record stored under /leads/{leadId}.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "full_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 25
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "target_country": {
+          "type": "string",
+          "enum": ["Malaysia"]
+        },
+        "degree_level": {
+          "type": "string",
+          "enum": ["Foundation", "Diploma", "Bachelor", "Master", "PhD"]
+        },
+        "gpa": {
+          "type": "number"
+        },
+        "gpa_scale": {
+          "type": "string",
+          "enum": ["5.0", "4.0"]
+        },
+        "english_status": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "budget_usd": {
+          "type": "number"
+        },
+        "target_intake": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "preferred_field": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "counseling_mode": {
+          "type": "string",
+          "enum": ["Khulna Office Visit", "Online WhatsApp Consultation"]
+        },
+        "preferred_language": {
+          "type": "string",
+          "enum": ["en", "bn"]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["Website Form", "AI Web Chat", "WhatsApp", "Meta Ad"]
+        },
+        "score": {
+          "type": "number"
+        },
+        "temperature": {
+          "type": "string",
+          "enum": ["Hot", "Warm", "Cold"]
+        },
+        "lead_stage": {
+          "type": "string",
+          "enum": [
+            "New Application",
+            "File Submitted",
+            "LOE Released / Offer Letter",
+            "Visa Submission",
+            "SEV (Single Entry Visa) Submission",
+            "Flight Booking",
+            "Fly to MY"
+          ]
+        },
+        "lead_status": {
+          "type": "string",
+          "enum": ["Ongoing process", "Fly", "Lost", "Need Followup"]
+        },
+        "lost_reason": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "recommended_universities": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "full_name",
+        "whatsapp",
+        "target_country",
+        "degree_level",
+        "gpa",
+        "gpa_scale",
+        "english_status",
+        "budget_usd",
+        "target_intake",
+        "preferred_field",
+        "counseling_mode",
+        "preferred_language",
+        "source",
+        "score",
+        "temperature",
+        "lead_stage",
+        "lead_status",
+        "recommended_universities",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Explicit counselor/admin allowlist document keyed by UID under /admins/{userId}.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "counselor"]
+        }
+      },
+      "required": ["uid", "role"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and PII scoped strictly to the owning authenticated user or verified admin."
+    },
+    "/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/LeadRecord" },
+      "description": "Student Malaysia admissions leads with 7-stage & 4-status pipeline validation."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Server-managed counselor/admin registry."
+    }
+  }
+}

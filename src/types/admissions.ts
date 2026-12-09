@@ -27,11 +27,11 @@ export type CounselingMode = 'Khulna Office Visit' | 'Online WhatsApp Consultati
 export type Temperature = 'Hot' | 'Warm' | 'Cold';
 
 export interface ScoreBreakdown {
-  academicFit: number;       // max 35
-  financialReadiness: number; // max 30
-  intakeUrgency: number;     // max 20
-  engagementVelocity: number; // max 15
-  total: number;             // 0 - 100
+  academicFit: number;
+  financialReadiness: number;
+  intakeUrgency: number;
+  engagementVelocity: number;
+  total: number;
 }
 
 export interface University {
@@ -40,6 +40,7 @@ export interface University {
   shortName: string;
   city: string;
   ranking: string;
+  availableProgramsCount: number;
   tuitionMinUsd: number;
   tuitionMaxUsd: number;
   tuitionRange: string;
@@ -56,9 +57,34 @@ export interface University {
   highlightsBn: string[];
 }
 
+export interface ProgramCatalogItem {
+  id: string;
+  title: string;
+  universityId: string;
+  universityName: string;
+  city: string;
+  level: DegreeLevel;
+  subject: string;
+  duration: string;
+  tuitionRmTotal: string;
+  tuitionAnnualUsd: number;
+  fromPage12?: boolean;
+}
+
+export interface AuthSessionUser {
+  id: string;
+  displayName: string;
+  email: string;
+  whatsapp?: string;
+  role: 'student' | 'admin';
+  emailVerified: boolean;
+  provider: 'email' | 'google';
+}
+
 export interface LeadRecord {
   id: string;
   tenant_id: string;
+  owner_email?: string;
   full_name: string;
   whatsapp: string;
   email?: string;
@@ -115,4 +141,3 @@ export interface WhatsAppIntegrationStatus {
   webhookSecretConfigured: boolean;
   verifyTokenConfigured: boolean;
 }
-

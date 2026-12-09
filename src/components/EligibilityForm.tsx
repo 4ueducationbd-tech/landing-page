@@ -12,12 +12,14 @@ import type {
 interface EligibilityFormProps {
   language: Language;
   preselectedField?: string;
+  authToken?: string | null;
   onLeadIngested: (lead: LeadRecord, sheetRow: Record<string, unknown>) => void;
 }
 
 export const EligibilityForm: React.FC<EligibilityFormProps> = ({
   language,
   preselectedField,
+  authToken,
   onLeadIngested,
 }) => {
   const t = TRANSLATIONS[language].form;
@@ -99,9 +101,11 @@ export const EligibilityForm: React.FC<EligibilityFormProps> = ({
         source: 'Website Form',
       };
 
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (authToken) headers.Authorization = `Bearer ${authToken}`;
       const res = await fetch('/api/v1/leads/ingest', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(payload),
       });
 

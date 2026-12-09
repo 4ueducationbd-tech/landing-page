@@ -196,9 +196,9 @@ export const TRANSLATIONS: Record<
       validationError: 'Please enter a valid full name, WhatsApp number, and GPA within scale.',
     },
     universities: {
-      sectionKicker: 'Partner Institutions',
-      sectionTitle: 'Top Malaysian Universities Accepting Bangladeshi Students',
-      sectionSubtitle: 'Filter by campus city or degree level to inspect tuition ranges, entry GPA, and scholarship tiers.',
+      sectionKicker: '4U Education Official Malaysia Network',
+      sectionTitle: 'Our 19 Official Malaysian Partner Universities',
+      sectionSubtitle: 'Verified institutions from 4ueducation.com/universities & 4ueducation.com/programs — filter by Malaysian city or degree level.',
       allCities: 'All Cities',
       allLevels: 'All Study Levels',
       tuitionLabel: 'Annual Tuition',
@@ -344,12 +344,6 @@ export const TRANSLATIONS: Record<
           title: 'Step-by-Step EMGS eVAL & Single Entry Visa (SEV) Timeline',
           readTime: '4 min guide',
           summary: 'Understand the 35% to 80% eVAL tracker milestones, medical clearance in Dhaka/Khulna, and VFS SEV submission.',
-        },
-        {
-          category: 'MOI vs IELTS',
-          title: 'How to Apply to Malaysian Universities Without IELTS Using MOI',
-          readTime: '3 min guide',
-          summary: 'Learn which partner faculties accept a Medium of Instruction letter or internal English placement test.',
         },
         {
           category: 'Tuition & Living',
@@ -632,12 +626,6 @@ export const TRANSLATIONS: Record<
           title: 'ধাপে ধাপে EMGS eVAL ও সিঙ্গেল এন্ট্রি ভিসা (SEV) সময়সূচী',
           readTime: '৪ মিনিট পাঠ',
           summary: '৩৫% থেকে ৮০% eVAL ট্র্যাকারের ধাপ, মেডিকেল ক্লিয়ারেন্স এবং VFS-এ SEV জমা দেওয়ার নিয়ম জানুন।',
-        },
-        {
-          category: 'MOI বনাম IELTS',
-          title: 'IELTS ছাড়া কীভাবে MOI দিয়ে মালয়েশিয়ার বিশ্ববিদ্যালয়ে আবেদন করবেন',
-          readTime: '৩ মিনিট পাঠ',
-          summary: 'কোন কোন বিশ্ববিদ্যালয়ে মিডিয়াম অব ইন্সট্রাকশন (MOI) বা অভ্যন্তরীণ প্লেসমেন্ট টেস্ট গ্রহণ করা হয়।',
         },
         {
           category: 'খরচের হিসাব',

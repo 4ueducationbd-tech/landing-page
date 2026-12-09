@@ -1,0 +1,195 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == '4ueducationbd@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidStage(stage) {
+      return stage in [
+        'New Application',
+        'File Submitted',
+        'LOE Released / Offer Letter',
+        'Visa Submission',
+        'SEV (Single Entry Visa) Submission',
+        'Flight Booking',
+        'Fly to MY'
+      ];
+    }
+
+    function isValidStatus(status) {
+      return status in ['Ongoing process', 'Fly', 'Lost', 'Need Followup'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'role', 'preferredLanguage', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'role', 'whatsapp', 'preferredLanguage', 'createdAt', 'updatedAt'
+        ]) &&
+        data.uid is string && data.uid.size() <= 128 && data.uid == userId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+        data.role == 'student' &&
+        (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 25)) &&
+        data.preferredLanguage in ['en', 'bn'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLead(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'full_name', 'whatsapp', 'target_country', 'degree_level',
+          'gpa', 'gpa_scale', 'english_status', 'budget_usd', 'target_intake',
+          'preferred_field', 'counseling_mode', 'preferred_language', 'source',
+          'score', 'temperature', 'lead_stage', 'lead_status',
+          'recommended_universities', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerUid', 'full_name', 'whatsapp', 'email', 'target_country', 'degree_level',
+          'gpa', 'gpa_scale', 'english_status', 'budget_usd', 'target_intake',
+          'preferred_field', 'counseling_mode', 'preferred_language', 'source',
+          'score', 'temperature', 'lead_stage', 'lead_status', 'lost_reason',
+          'recommended_universities', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerUid) &&
+        data.full_name is string && data.full_name.size() >= 1 && data.full_name.size() <= 100 &&
+        data.whatsapp is string && data.whatsapp.size() >= 8 && data.whatsapp.size() <= 25 &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 150)) &&
+        data.target_country == 'Malaysia' &&
+        data.degree_level in ['Foundation', 'Diploma', 'Bachelor', 'Master', 'PhD'] &&
+        data.gpa is number && data.gpa >= 1.0 && data.gpa <= 5.0 &&
+        data.gpa_scale in ['5.0', '4.0'] &&
+        data.english_status is string && data.english_status.size() >= 1 && data.english_status.size() <= 60 &&
+        data.budget_usd is number && data.budget_usd >= 2000 && data.budget_usd <= 50000 &&
+        data.target_intake is string && data.target_intake.size() >= 1 && data.target_intake.size() <= 40 &&
+        data.preferred_field is string && data.preferred_field.size() >= 1 && data.preferred_field.size() <= 80 &&
+        data.counseling_mode in ['Khulna Office Visit', 'Online WhatsApp Consultation'] &&
+        data.preferred_language in ['en', 'bn'] &&
+        data.source in ['Website Form', 'AI Web Chat', 'WhatsApp', 'Meta Ad'] &&
+        data.score is number && data.score >= 0 && data.score <= 100 &&
+        data.temperature in ['Hot', 'Warm', 'Cold'] &&
+        isValidStage(data.lead_stage) &&
+        isValidStatus(data.lead_status) &&
+        (!('lost_reason' in data) || (data.lost_reason is string && data.lost_reason.size() <= 250)) &&
+        data.recommended_universities is list &&
+        data.recommended_universities.size() <= 5 &&
+        (
+          data.recommended_universities.size() == 0 ||
+          (data.recommended_universities[0] is string && data.recommended_universities[0].size() <= 120)
+        ) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /users/{userId} (PII Isolated to Owner or Admin) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().role == existing().role &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'whatsapp', 'preferredLanguage', 'updatedAt']);
+
+      allow delete: if isAdmin();
+    }
+
+    // --- Collection: /admins/{userId} (Read-only self check; never client writable) ---
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list, create, update, delete: if false;
+    }
+
+    // --- Collection: /leads/{leadId} (7-stage & 4-status pipeline with strict ownership & admin tiers) ---
+    match /leads/{leadId} {
+      allow get: if isValidId(leadId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedUser() &&
+        isValidId(leadId) &&
+        isValidLead(incoming()) &&
+        incoming().id == leadId &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().lead_stage == 'New Application' &&
+        incoming().lead_status == 'Ongoing process' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(leadId) &&
+        isValidLead(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'lead_stage', 'lead_status', 'lost_reason', 'counseling_mode', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            existing().lead_status != 'Fly' &&
+            incoming().lead_stage == existing().lead_stage &&
+            incoming().lead_status == existing().lead_status &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'whatsapp', 'counseling_mode', 'preferred_language', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(leadId) && isAdmin();
+    }
+  }
+}

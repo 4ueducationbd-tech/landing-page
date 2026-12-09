@@ -828,44 +828,44 @@ export const BackendAndPipelineModal: React.FC<BackendAndPipelineModalProps> = (
 
           {activeTab === 'apis' && (
             <div className="space-y-5 text-sm leading-relaxed">
-              <div className="p-4 rounded-lg bg-[#EFF6FF] border border-blue-100">
+              <div className="p-4 rounded-lg bg-[#EFF6FF] border border-blue-200 space-y-2">
                 <h3 className="font-display font-bold text-base text-[#08388C]">
-                  How Frontend Connects to Backend & Which APIs You Need
+                  100% Free Without Buying a Domain & How Frontend Connects to Backend
                 </h3>
-                <p className="text-xs text-slate-700 mt-1">
-                  Your React landing page sends JSON requests over HTTPS (<code className="font-mono">POST /api/v1/leads/ingest</code> and <code className="font-mono">POST /api/ai/chat</code>) to store student applications, score eligibility, and notify counselors. Here is the exact breakdown of what is required vs. optional:
+                <p className="text-xs text-slate-700">
+                  <strong>Yes — everything works free without a domain:</strong> Your app runs on a free Cloud Run / Firebase <code className="font-mono bg-white px-1 rounded">.web.app</code> subdomain, and your Firebase Spark database + Auth (<code className="font-mono bg-white px-1 rounded">primeval-wording-h8spf</code>) + Gemini backend routes are already connected.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 <div className="p-4 rounded-lg border border-slate-200 space-y-2">
-                  <div className="font-bold text-[#08388C] text-sm">1. Database & Auth API (Required)</div>
+                  <div className="font-bold text-[#08388C] text-sm">1. Firebase Auth & Firestore (Live Connected)</div>
                   <p className="text-slate-600">
-                    <strong>Choice A — Supabase:</strong> Provides PostgreSQL, REST API, and Counselor Auth out of the box. Connect via <code className="bg-slate-100 px-1 rounded">@supabase/supabase-js</code> or Supabase Edge Functions.
+                    Your frontend (<code className="bg-slate-100 px-1 rounded">src/lib/firebase.ts</code>) is now connected to your provisioned Firebase project for free Google Sign-In, Email/Password accounts, and Firestore cloud persistence under <code className="bg-slate-100 px-1 rounded">/users</code> and <code className="bg-slate-100 px-1 rounded">/leads</code>.
                   </p>
                   <p className="text-slate-600">
-                    <strong>Choice B — Firebase:</strong> Provides Firestore NoSQL database, Firebase Auth, and Cloud Functions. Connect via <code className="bg-slate-100 px-1 rounded">firebase/firestore</code>.
-                  </p>
-                </div>
-
-                <div className="p-4 rounded-lg border border-slate-200 space-y-2">
-                  <div className="font-bold text-[#08388C] text-sm">2. Gemini AI API (For Bilingual Chat & Extraction)</div>
-                  <p className="text-slate-600">
-                    Already wired on this app’s Express server (<code className="bg-slate-100 px-1 rounded">POST /api/ai/chat</code>) using <code className="bg-slate-100 px-1 rounded">@google/genai</code> and <code className="bg-slate-100 px-1 rounded">GEMINI_API_KEY</code> kept securely on the server—never in browser code.
+                    <strong>Tip for Email/Password Login:</strong> Google Sign-In works immediately. To also enable Email/Password accounts, visit Firebase Console &rarr; Authentication &rarr; Sign-in method &rarr; enable <strong>Email/Password</strong> (free).
                   </p>
                 </div>
 
                 <div className="p-4 rounded-lg border border-slate-200 space-y-2">
-                  <div className="font-bold text-[#08388C] text-sm">3. Google Sheets API / Apps Script (Optional Sync)</div>
+                  <div className="font-bold text-[#08388C] text-sm">2. Express + Gemini AI Server (Live Connected)</div>
                   <p className="text-slate-600">
-                    <strong>Zero-cost option:</strong> Deploy a 15-line Google Apps Script Web App inside your Sheet so every new lead pushes a row automatically with <code className="bg-slate-100 px-1 rounded">lead_stage</code> and <code className="bg-slate-100 px-1 rounded">lead_status</code>.
+                    Your Eligibility Form and AI Chat Widget send JSON requests to <code className="bg-slate-100 px-1 rounded">POST /api/v1/leads/ingest</code> and <code className="bg-slate-100 px-1 rounded">POST /api/ai/chat</code> on port 3000. All Gemini API keys stay safely on the server via <code className="bg-slate-100 px-1 rounded">process.env.GEMINI_API_KEY</code>.
                   </p>
                 </div>
 
                 <div className="p-4 rounded-lg border border-slate-200 space-y-2">
-                  <div className="font-bold text-[#08388C] text-sm">4. Meta WhatsApp Cloud API (Optional Automation)</div>
+                  <div className="font-bold text-[#08388C] text-sm">3. Free Google Sheets Sync (Optional Add-On)</div>
                   <p className="text-slate-600">
-                    Right now, our <strong>Chat on WhatsApp</strong> button uses a zero-API <code className="bg-slate-100 px-1 rounded">wa.me</code> link pre-filled with the student’s score and matched universities. Add Meta WhatsApp Cloud API later only if you want automated template messages sent without clicking.
+                    Paste the 15-line Apps Script from the next tab into Google Sheets &rarr; Extensions &rarr; Apps Script and deploy as a free Web App to mirror every student lead row into a spreadsheet.
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-lg border border-slate-200 space-y-2">
+                  <div className="font-bold text-[#08388C] text-sm">4. Free Custom-Domain-Free Deployment</div>
+                  <p className="text-slate-600">
+                    Share your free <code className="bg-slate-100 px-1 rounded">.run.app</code> URL directly or deploy to Firebase Hosting (<code className="bg-slate-100 px-1 rounded">primeval-wording-h8spf.web.app</code>) for $0/month. You only pay if you later choose to buy a <code className="bg-slate-100 px-1 rounded">.com</code> domain.
                   </p>
                 </div>
               </div>

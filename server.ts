@@ -4,10 +4,11 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import { createServer as createViteServer } from 'vite';
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import {
   LEAD_STAGES,
   LEAD_STATUSES,
+  type AuthSessionUser,
   type CounselingMode,
   type DegreeLevel,
   type GpaScale,
@@ -19,10 +20,88 @@ import {
   type Temperature,
   type WhatsAppMessage,
 } from './src/types/admissions.ts';
+import { UNIVERSITIES, PROGRAM_CATALOG } from './src/data/universities.ts';
 
 const PORT = 3000;
+const ADMIN_EMAIL = '4ueducationbd@gmail.com';
+const AUTH_TOKEN_SECRET = process.env.AUTH_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+
+interface StoredUserAccount {
+  id: string;
+  displayName: string;
+  email: string;
+  whatsapp?: string;
+  role: 'student' | 'admin';
+  salt: string;
+  passwordHash: string;
+  createdAt: string;
+}
+
+const userAccountStore = new Map<string, StoredUserAccount>();
+
+function hashPasswordScrypt(password: string, salt: string): string {
+  return crypto.scryptSync(password, salt, 64).toString('hex');
+}
+
+function verifyPasswordScrypt(password: string, salt: string, storedHex: string): boolean {
+  const derived = crypto.scryptSync(password, salt, 64);
+  const storedBuf = Buffer.from(storedHex, 'hex');
+  if (derived.length !== storedBuf.length) return false;
+  return crypto.timingSafeEqual(derived, storedBuf);
+}
+
+function signAuthToken(user: AuthSessionUser): string {
+  const payload = {
+    sub: user.id,
+    email: user.email,
+    displayName: user.displayName,
+    whatsapp: user.whatsapp || '',
+    role: user.role,
+    exp: Date.now() + 1000 * 60 * 60 * 24 * 7,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const sig = crypto.createHmac('sha256', AUTH_TOKEN_SECRET).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+function verifyAuthToken(authHeader?: string): AuthSessionUser | null {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+  const token = authHeader.slice(7).trim();
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', AUTH_TOKEN_SECRET).update(encoded).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as {
+      sub: string;
+      email: string;
+      displayName: string;
+      whatsapp?: string;
+      role: 'student' | 'admin';
+      exp: number;
+    };
+    if (!parsed.exp || parsed.exp < Date.now()) return null;
+    return {
+      id: parsed.sub,
+      displayName: parsed.displayName,
+      email: parsed.email,
+      whatsapp: parsed.whatsapp || undefined,
+      role: parsed.role === 'admin' ? 'admin' : 'student',
+      emailVerified: true,
+      provider: 'email',
+    };
+  } catch {
+    return null;
+  }
+}
 
 interface UniRule {
+  id: string;
   name: string;
   minGpa4: number;
   minGpa5: number;
@@ -31,64 +110,15 @@ interface UniRule {
   fields: string[];
 }
 
-const MALAYSIA_UNI_RULES: UniRule[] = [
-  {
-    name: 'Asia Pacific University (APU)',
-    minGpa4: 2.5,
-    minGpa5: 3.5,
-    tuitionMinUsd: 5500,
-    levels: ['Foundation', 'Diploma', 'Bachelor', 'Master'],
-    fields: ['Computer Science & AI', 'Cyber Security', 'Business & MBA', 'Engineering'],
-  },
-  {
-    name: "Taylor's University",
-    minGpa4: 3.0,
-    minGpa5: 4.0,
-    tuitionMinUsd: 7500,
-    levels: ['Foundation', 'Bachelor', 'Master', 'PhD'],
-    fields: ['Hospitality & Tourism', 'Business & MBA', 'Computer Science & AI', 'Engineering'],
-  },
-  {
-    name: 'Monash University Malaysia',
-    minGpa4: 3.3,
-    minGpa5: 4.4,
-    tuitionMinUsd: 9000,
-    levels: ['Foundation', 'Bachelor', 'Master', 'PhD'],
-    fields: ['Engineering', 'Biotechnology', 'Computer Science & AI', 'Business & MBA'],
-  },
-  {
-    name: 'UCSI University',
-    minGpa4: 2.5,
-    minGpa5: 3.3,
-    tuitionMinUsd: 4800,
-    levels: ['Foundation', 'Diploma', 'Bachelor', 'Master'],
-    fields: ['Biotechnology', 'Business & MBA', 'Engineering', 'Computer Science & AI'],
-  },
-  {
-    name: 'Universiti Teknologi Malaysia (UTM)',
-    minGpa4: 3.0,
-    minGpa5: 4.0,
-    tuitionMinUsd: 3500,
-    levels: ['Bachelor', 'Master', 'PhD'],
-    fields: ['Computer Science & AI', 'Engineering', 'Data Science'],
-  },
-  {
-    name: 'Sunway University',
-    minGpa4: 2.8,
-    minGpa5: 3.8,
-    tuitionMinUsd: 6500,
-    levels: ['Foundation', 'Bachelor', 'Master'],
-    fields: ['Business & MBA', 'Computer Science & AI', 'Biotechnology'],
-  },
-  {
-    name: 'Management & Science University (MSU)',
-    minGpa4: 2.5,
-    minGpa5: 3.3,
-    tuitionMinUsd: 4200,
-    levels: ['Foundation', 'Diploma', 'Bachelor', 'Master', 'PhD'],
-    fields: ['Business & MBA', 'Biotechnology', 'Hospitality & Tourism', 'Computer Science & AI'],
-  },
-];
+const MALAYSIA_UNI_RULES: UniRule[] = UNIVERSITIES.map((u) => ({
+  id: u.id,
+  name: u.name,
+  minGpa4: u.minGpa4,
+  minGpa5: u.minGpa5,
+  tuitionMinUsd: u.tuitionMinUsd,
+  levels: u.levels,
+  fields: u.programs,
+}));
 
 function normalizePhone(raw: string): string {
   const cleaned = String(raw || '').replace(/[^\d+]/g, '');
@@ -183,8 +213,12 @@ function matchMalaysianUniversities(params: {
     return sorted.slice(0, 3).map((u) => u.name);
   }
 
-  // Fallback to best affordable Malaysian options
-  return ['Universiti Teknologi Malaysia (UTM)', 'Management & Science University (MSU)', 'UCSI University'];
+  // Fallback to best affordable Malaysian 4U partners for the requested level
+  const levelFiltered = MALAYSIA_UNI_RULES.filter((u) => u.levels.includes(params.degreeLevel));
+  if (levelFiltered.length > 0) {
+    return levelFiltered.slice(0, 3).map((u) => u.name);
+  }
+  return ['Lincoln University College', 'MSU - Management & Science University', 'MAHSA University'];
 }
 
 // Seed initial leads across the 7 stages and 4 statuses
@@ -455,6 +489,148 @@ async function startServer() {
     })
   );
 
+  // Server-backed Email/Password Authentication (works immediately out-of-the-box)
+  app.post('/api/auth/signup', (req, res) => {
+    try {
+      const body = req.body || {};
+      const email = String(body.email || '').trim().toLowerCase();
+      const password = String(body.password || '');
+      const fullName = String(body.fullName || body.displayName || '').trim();
+      const whatsapp = normalizePhone(String(body.whatsapp || ''));
+
+      if (!email || !email.includes('@') || !email.includes('.')) {
+        return res.status(400).json({ ok: false, error: 'Please provide a valid email address.' });
+      }
+      if (password.length < 6) {
+        return res.status(400).json({ ok: false, error: 'Password must be at least 6 characters.' });
+      }
+      if (fullName.length < 2) {
+        return res.status(400).json({ ok: false, error: 'Full name is required.' });
+      }
+      if (userAccountStore.has(email)) {
+        return res.status(409).json({
+          ok: false,
+          error: 'This email is already registered. Please switch to Login.',
+        });
+      }
+
+      const salt = crypto.randomBytes(16).toString('hex');
+      const passwordHash = hashPasswordScrypt(password, salt);
+      const role: 'student' | 'admin' = email === ADMIN_EMAIL ? 'admin' : 'student';
+      const id = `USR-${crypto.randomBytes(6).toString('hex')}`;
+
+      const account: StoredUserAccount = {
+        id,
+        displayName: fullName,
+        email,
+        whatsapp: whatsapp || undefined,
+        role,
+        salt,
+        passwordHash,
+        createdAt: new Date().toISOString(),
+      };
+      userAccountStore.set(email, account);
+
+      const sessionUser: AuthSessionUser = {
+        id: account.id,
+        displayName: account.displayName,
+        email: account.email,
+        whatsapp: account.whatsapp,
+        role: account.role,
+        emailVerified: true,
+        provider: 'email',
+      };
+      const token = signAuthToken(sessionUser);
+      return res.status(201).json({ ok: true, token, user: sessionUser });
+    } catch (err) {
+      console.error('Signup error:', err);
+      return res.status(500).json({ ok: false, error: 'Signup failed. Please try again.' });
+    }
+  });
+
+  app.post('/api/auth/login', (req, res) => {
+    try {
+      const body = req.body || {};
+      const email = String(body.email || '').trim().toLowerCase();
+      const password = String(body.password || '');
+
+      if (!email || !password) {
+        return res.status(400).json({ ok: false, error: 'Email and password are required.' });
+      }
+
+      const account = userAccountStore.get(email);
+      if (account) {
+        if (!verifyPasswordScrypt(password, account.salt, account.passwordHash)) {
+          return res.status(401).json({ ok: false, error: 'Invalid email or password.' });
+        }
+        const sessionUser: AuthSessionUser = {
+          id: account.id,
+          displayName: account.displayName,
+          email: account.email,
+          whatsapp: account.whatsapp,
+          role: account.role,
+          emailVerified: true,
+          provider: 'email',
+        };
+        return res.json({ ok: true, token: signAuthToken(sessionUser), user: sessionUser });
+      }
+
+      // Support env-configured ADMIN_PASSCODE for first login of official admin email
+      const adminPasscode = process.env.ADMIN_PASSCODE;
+      if (email === ADMIN_EMAIL && adminPasscode) {
+        const passBuf = Buffer.from(password);
+        const expectedBuf = Buffer.from(adminPasscode);
+        if (passBuf.length === expectedBuf.length && crypto.timingSafeEqual(passBuf, expectedBuf)) {
+          const sessionUser: AuthSessionUser = {
+            id: 'USR-ADMIN-4U',
+            displayName: '4U Education Counselor Admin',
+            email: ADMIN_EMAIL,
+            role: 'admin',
+            emailVerified: true,
+            provider: 'email',
+          };
+          return res.json({ ok: true, token: signAuthToken(sessionUser), user: sessionUser });
+        }
+      }
+
+      return res.status(401).json({
+        ok: false,
+        error: 'No account found with that email or wrong password. Click "Sign Up" to create your free account in 5 seconds.',
+      });
+    } catch (err) {
+      console.error('Login error:', err);
+      return res.status(500).json({ ok: false, error: 'Login failed.' });
+    }
+  });
+
+  app.get('/api/auth/me', (req, res) => {
+    const user = verifyAuthToken(req.headers.authorization);
+    if (!user) {
+      return res.status(401).json({ ok: false, error: 'Session expired or invalid.' });
+    }
+    return res.json({ ok: true, user });
+  });
+
+  app.post('/api/auth/logout', (_req, res) => {
+    return res.json({ ok: true });
+  });
+
+  app.get('/api/auth/leads', (req, res) => {
+    const user = verifyAuthToken(req.headers.authorization);
+    if (!user) {
+      return res.status(401).json({ ok: false, error: 'Unauthorized.' });
+    }
+    const visibleLeads =
+      user.role === 'admin'
+        ? leadStore
+        : leadStore.filter(
+            (l) =>
+              (l.owner_email && l.owner_email.toLowerCase() === user.email.toLowerCase()) ||
+              (l.email && l.email.toLowerCase() === user.email.toLowerCase())
+          );
+    return res.json({ ok: true, leads: visibleLeads });
+  });
+
   // List leads for Pipeline Tracker & Live Payload Inspector
   app.get('/api/v1/leads', (_req, res) => {
     res.json({
@@ -468,6 +644,7 @@ async function startServer() {
   // Webhook / Form Lead Ingestion API
   app.post('/api/v1/leads/ingest', (req, res) => {
     try {
+      const authedUser = verifyAuthToken(req.headers.authorization);
       const body = req.body || {};
       const fullName = String(body.full_name || body.fullName || '').trim();
       const rawPhone = String(body.whatsapp || body.phone || '').trim();
@@ -525,8 +702,9 @@ async function startServer() {
         const existing = leadStore[existingIndex];
         savedLead = {
           ...existing,
+          owner_email: authedUser?.email || existing.owner_email,
           full_name: fullName,
-          email: body.email ? String(body.email).trim() : existing.email,
+          email: body.email ? String(body.email).trim() : existing.email || authedUser?.email,
           city: body.city ? String(body.city).trim() : existing.city,
           degree_level: degreeLevel,
           gpa,
@@ -548,9 +726,10 @@ async function startServer() {
         savedLead = {
           id: `LD-4U-${105 + leadStore.length}`,
           tenant_id: '4u-education-bd',
+          owner_email: authedUser?.email,
           full_name: fullName,
           whatsapp,
-          email: body.email ? String(body.email).trim() : undefined,
+          email: body.email ? String(body.email).trim() : authedUser?.email,
           city: body.city ? String(body.city).trim() : 'Khulna',
           target_country: 'Malaysia',
           degree_level: degreeLevel,
@@ -825,14 +1004,16 @@ async function startServer() {
         },
       });
 
-      const systemInstruction = `You are the 4U Education AI Admissions Assistant for Bangladeshi and international students applying ONLY to Malaysian universities (APU, Taylor's University, Monash University Malaysia, UCSI University, UTM, Sunway University, and MSU).
+      const partnerNames = UNIVERSITIES.map((u) => `${u.name} (${u.city}, from $${u.tuitionMinUsd}/yr)`).join('; ');
+      const systemInstruction = `You are the 4U Education AI Admissions Assistant for Bangladeshi and international students applying ONLY to our 19 official Malaysian partner universities: ${partnerNames}.
 - Detect whether the student wrote in Bengali (Bangla) or if active UI language is 'bn'. Reply warmly in natural Bengali (বাংলা) when they write in Bangla or when language is 'bn'; otherwise reply in crisp, helpful English.
-- Support Bangladesh SSC/HSC GPA (scale 5.0) and Bachelor/Master CGPA (scale 4.0), IELTS or MOI Certificate, annual tuition budgets in USD ($3,500 to $12,000+), and Counseling Modes ('Khulna Office Visit' or 'Online WhatsApp Consultation').
+- Support Bangladesh SSC/HSC GPA (scale 5.0) and Bachelor/Master/PhD CGPA (scale 4.0), IELTS or MOI Certificate, annual tuition budgets in USD ($2,600 to $20,000+), and Counseling Modes ('Khulna Office Visit' or 'Online WhatsApp Consultation').
+- Highlight real programs from 4ueducation.com/programs (such as Lincoln DBA/PhD/MD/DDS/MSc, MAHSA DDS/DBA/Public Health/IT, ALFA DBA/WBL Diplomas, MSU MBA/CS, APU AI/Cybersecurity, UNITAR, UNIMY, UNITEN, City U, UCMI, Kings UCM, Swinburne Sarawak, UoC, Nilai).
 - ALWAYS extract structured student slots in canonical ENGLISH values regardless of whether the conversation is in Bangla or English:
   - degreeLevel: one of 'Foundation' | 'Diploma' | 'Bachelor' | 'Master' | 'PhD'
   - gpaScale: '5.0' (for SSC/HSC) or '4.0' (for CGPA)
   - counselingMode: 'Khulna Office Visit' or 'Online WhatsApp Consultation'
-- Ask concisely for any missing key info (GPA, annual USD budget, WhatsApp number, or preferred Khulna/Online counseling) so we can save their profile and match top Malaysian universities.`;
+- Ask concisely for any missing key info (GPA, annual USD budget, WhatsApp number, or preferred Khulna/Online counseling) so we can save their profile and match exact Malaysian universities & programs.`;
 
       const conversationText = (Array.isArray(messages) ? messages : [])
         .map((m: { role?: string; text?: string }) => `${m.role === 'assistant' ? 'Assistant' : 'Student'}: ${m.text}`)
@@ -851,6 +1032,7 @@ Respond with JSON matching the schema.`;
         contents: prompt,
         config: {
           systemInstruction,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -892,10 +1074,28 @@ Respond with JSON matching the schema.`;
         },
       });
 
-      const parsed = JSON.parse((response.text || '{}').trim());
-      const mergedSlots = { ...currentSlots };
+      const rawText = (response.text || '{}')
+        .trim()
+        .replace(/^```json\s*/i, '')
+        .replace(/^```\s*/i, '')
+        .replace(/```$/i, '')
+        .trim();
+
+      let parsed: Record<string, unknown> = {};
+      try {
+        parsed = JSON.parse(rawText);
+      } catch {
+        parsed = {
+          reply: rawText || 'Thank you! Please share your GPA, USD tuition budget, and WhatsApp number.',
+          detectedLanguage: language,
+          extractedSlots: {},
+          readyToSync: false,
+        };
+      }
+
+      const mergedSlots: Record<string, unknown> = { ...currentSlots };
       if (parsed.extractedSlots && typeof parsed.extractedSlots === 'object') {
-        for (const [k, v] of Object.entries(parsed.extractedSlots)) {
+        for (const [k, v] of Object.entries(parsed.extractedSlots as Record<string, unknown>)) {
           if (v !== null && v !== undefined && v !== '') {
             mergedSlots[k] = v;
           }
@@ -917,6 +1117,140 @@ Respond with JSON matching the schema.`;
         ok: false,
         error: `AI Admissions Assistant error: ${errMsg}`,
       });
+    }
+  });
+
+  // AI University & Program Selector for Simulator / 4U Partner Catalog
+  app.post('/api/ai/recommend', async (req, res) => {
+    try {
+      const body = req.body || {};
+      const degreeLevel: DegreeLevel = ['Foundation', 'Diploma', 'Bachelor', 'Master', 'PhD'].includes(body.degreeLevel)
+        ? body.degreeLevel
+        : 'Bachelor';
+      const gpaScale: GpaScale = body.gpaScale === '4.0' ? '4.0' : '5.0';
+      const gpa = Number(body.gpa ?? (gpaScale === '4.0' ? 3.2 : 4.2));
+      const budgetUsd = Math.max(2500, Number(body.budgetUsd || 5500));
+      const preferredSubject = String(body.preferredSubject || 'All').trim();
+      const language: Language = body.language === 'bn' ? 'bn' : 'en';
+
+      // Deterministic pre-filter across the 19 partner universities & official catalog
+      const eligibleUnis = UNIVERSITIES.filter((u) => {
+        const levelOk = u.levels.includes(degreeLevel);
+        const gpaOk = gpaScale === '4.0' ? gpa >= u.minGpa4 - 0.15 : gpa >= u.minGpa5 - 0.2;
+        const budgetOk = u.tuitionMinUsd <= budgetUsd + 900;
+        return levelOk && gpaOk && budgetOk;
+      });
+      const fallbackUnis = eligibleUnis.length > 0 ? eligibleUnis : UNIVERSITIES.filter((u) => u.levels.includes(degreeLevel));
+
+      const eligiblePrograms = PROGRAM_CATALOG.filter((p) => {
+        const levelOk = p.level === degreeLevel;
+        const subjOk =
+          preferredSubject === 'All' ||
+          p.subject.toLowerCase().includes(preferredSubject.toLowerCase().split(' ')[0]) ||
+          p.title.toLowerCase().includes(preferredSubject.toLowerCase().split(' ')[0]);
+        const budgetOk = p.tuitionAnnualUsd <= budgetUsd + 1200;
+        return levelOk && subjOk && budgetOk;
+      });
+      const candidatePrograms =
+        eligiblePrograms.length > 0 ? eligiblePrograms : PROGRAM_CATALOG.filter((p) => p.level === degreeLevel);
+
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (apiKey) {
+        try {
+          const ai = new GoogleGenAI({
+            apiKey,
+            httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+          });
+
+          const uniSummary = fallbackUnis.map((u) => ({
+            id: u.id,
+            name: u.name,
+            city: u.city,
+            tuitionRange: u.tuitionRange,
+            minGpa4: u.minGpa4,
+            minGpa5: u.minGpa5,
+            acceptsMoi: u.acceptsMoi,
+          }));
+          const progSummary = candidatePrograms.slice(0, 14).map((p) => ({
+            id: p.id,
+            title: p.title,
+            universityId: p.universityId,
+            universityName: p.universityName,
+            tuitionRmTotal: p.tuitionRmTotal,
+            tuitionAnnualUsd: p.tuitionAnnualUsd,
+          }));
+
+          const aiResp = await ai.models.generateContent({
+            model: 'gemini-4-hydrogen',
+            contents: `Student Profile:
+- Degree Level: ${degreeLevel}
+- Grade: ${gpa} / ${gpaScale}
+- Annual Budget: $${budgetUsd} USD
+- Preferred Subject: ${preferredSubject}
+- Language: ${language}
+
+Candidate Partner Universities: ${JSON.stringify(uniSummary)}
+Candidate Official Programs: ${JSON.stringify(progSummary)}
+
+Pick the best 2-3 university IDs and 2-4 program IDs that genuinely match this student's grade and budget. Explain briefly in ${language === 'bn' ? 'natural Bangla (বাংলা)' : 'clear English'} why they fit.`,
+            config: {
+              thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: Type.OBJECT,
+                properties: {
+                  recommendedUniversityIds: { type: Type.ARRAY, items: { type: Type.STRING } },
+                  recommendedProgramIds: { type: Type.ARRAY, items: { type: Type.STRING } },
+                  explanation: { type: Type.STRING },
+                },
+                required: ['recommendedUniversityIds', 'recommendedProgramIds', 'explanation'],
+              },
+            },
+          });
+
+          const cleaned = (aiResp.text || '{}')
+            .trim()
+            .replace(/^```json\s*/i, '')
+            .replace(/^```\s*/i, '')
+            .replace(/```$/i, '')
+            .trim();
+          const parsed = JSON.parse(cleaned) as {
+            recommendedUniversityIds?: string[];
+            recommendedProgramIds?: string[];
+            explanation?: string;
+          };
+
+          if (Array.isArray(parsed.recommendedUniversityIds) && parsed.recommendedUniversityIds.length > 0) {
+            return res.json({
+              ok: true,
+              recommendedUniversityIds: parsed.recommendedUniversityIds.slice(0, 3),
+              recommendedProgramIds: (parsed.recommendedProgramIds || []).slice(0, 4),
+              explanation: parsed.explanation || 'AI matched these 4U partner universities based on your academic score and annual budget.',
+              usedAi: true,
+            });
+          }
+        } catch (aiErr) {
+          console.warn('AI recommend fallback triggered:', aiErr);
+        }
+      }
+
+      const topUnis = fallbackUnis.slice(0, 3);
+      const topProgs = candidatePrograms.slice(0, 3);
+      const explanation =
+        language === 'bn'
+          ? `${degreeLevel} প্রোগ্রামে ${gpa}/${gpaScale} রেজাল্ট ও $${budgetUsd.toLocaleString()} বার্ষিক বাজেটে আপনার জন্য ${topUnis.map((u) => u.name).join(', ')} সবচেয়ে উপযুক্ত।`
+          : `Based on your ${degreeLevel} profile (${gpa}/${gpaScale}) and $${budgetUsd.toLocaleString()}/yr budget, ${topUnis.map((u) => u.name).join(', ')} offer the strongest admission & scholarship fit.`;
+
+      return res.json({
+        ok: true,
+        recommendedUniversityIds: topUnis.map((u) => u.id),
+        recommendedProgramIds: topProgs.map((p) => p.id),
+        explanation,
+        usedAi: false,
+      });
+    } catch (error) {
+      console.error('Recommend error:', error);
+      return res.status(500).json({ ok: false, error: 'Failed to generate recommendation.' });
     }
   });
 
