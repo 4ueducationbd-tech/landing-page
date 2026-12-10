@@ -23,7 +23,7 @@ import {
   UserCheck,
   Calculator,
 } from 'lucide-react';
-import { onAuthStateChanged, type User } from 'firebase/auth';
+import { getRedirectResult, onAuthStateChanged, type User } from 'firebase/auth';
 import { TRANSLATIONS } from './data/i18n';
 import {
   UNIVERSITIES,
@@ -43,6 +43,7 @@ import {
   isAdminUser,
   saveLeadToFirestore,
   updateLeadInFirestore,
+  upsertUserProfile,
 } from './lib/firebase';
 import type {
   AuthSessionUser,
@@ -126,11 +127,12 @@ export default function App() {
   const [cloudLeads, setCloudLeads] = useState<LeadRecord[]>([]);
   const [showAllUniversities, setShowAllUniversities] = useState(false);
 
-  // Global Mouse & Scroll Interaction State (Zero React re-render lag via refs)
+  // Global Mouse & Mobile Touch Interaction State (Zero React re-render lag via refs)
   const [scrollProgress, setScrollProgress] = useState(0);
   const [heroPointer, setHeroPointer] = useState({ x: 50, y: 50, active: false });
   const auraRef = useRef<HTMLDivElement>(null);
   const ringRef = useRef<HTMLDivElement>(null);
+  const rippleRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let player: YouTubePlayerInstance | null = null;
@@ -223,31 +225,88 @@ export default function App() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Whole-website GPU mouse-tracking aura & subtle accent ring
+  // Whole-website GPU mouse-tracking AND mobile touch spotlight + tap ripple
   useEffect(() => {
     const auraEl = auraRef.current;
     const ringEl = ringRef.current;
-    if (!auraEl || !ringEl) return;
+    const rippleEl = rippleRef.current;
+    if (!auraEl || !ringEl || !rippleEl) return;
 
     let rafId = 0;
+    let fadeTimer = 0;
     let latestX = -200;
     let latestY = -200;
+    let isTouch = false;
 
     const commitPointer = () => {
       rafId = 0;
       auraEl.style.setProperty('--mx', `${latestX}px`);
       auraEl.style.setProperty('--my', `${latestY}px`);
       auraEl.style.opacity = '1';
-      ringEl.style.setProperty('--mx', `${latestX}px`);
-      ringEl.style.setProperty('--my', `${latestY}px`);
-      ringEl.style.opacity = '1';
+      if (!isTouch) {
+        ringEl.style.setProperty('--mx', `${latestX}px`);
+        ringEl.style.setProperty('--my', `${latestY}px`);
+        ringEl.style.opacity = '1';
+      } else {
+        ringEl.style.opacity = '0';
+      }
+    };
+
+    const spawnRipple = (x: number, y: number) => {
+      rippleEl.style.setProperty('--tx', `${x}px`);
+      rippleEl.style.setProperty('--ty', `${y}px`);
+      rippleEl.classList.remove('is-active');
+      void rippleEl.offsetWidth;
+      rippleEl.classList.add('is-active');
+    };
+
+    const scheduleTouchFade = () => {
+      if (fadeTimer) window.clearTimeout(fadeTimer);
+      fadeTimer = window.setTimeout(() => {
+        auraEl.style.opacity = '0';
+      }, 650);
     };
 
     const onPointerMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') return;
+      isTouch = e.pointerType === 'touch';
       latestX = e.clientX;
       latestY = e.clientY;
       if (!rafId) rafId = window.requestAnimationFrame(commitPointer);
+      if (isTouch) scheduleTouchFade();
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      isTouch = e.pointerType === 'touch';
+      latestX = e.clientX;
+      latestY = e.clientY;
+      if (fadeTimer) window.clearTimeout(fadeTimer);
+      if (!rafId) rafId = window.requestAnimationFrame(commitPointer);
+      spawnRipple(e.clientX, e.clientY);
+      if (isTouch) scheduleTouchFade();
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+      isTouch = true;
+      latestX = touch.clientX;
+      latestY = touch.clientY;
+      if (fadeTimer) window.clearTimeout(fadeTimer);
+      if (!rafId) rafId = window.requestAnimationFrame(commitPointer);
+      spawnRipple(touch.clientX, touch.clientY);
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      const touch = e.touches[0];
+      if (!touch) return;
+      isTouch = true;
+      latestX = touch.clientX;
+      latestY = touch.clientY;
+      if (!rafId) rafId = window.requestAnimationFrame(commitPointer);
+    };
+
+    const onTouchEnd = () => {
+      scheduleTouchFade();
     };
 
     const onPointerLeave = () => {
@@ -256,15 +315,34 @@ export default function App() {
     };
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
     document.addEventListener('pointerleave', onPointerLeave);
     return () => {
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
       document.removeEventListener('pointerleave', onPointerLeave);
       if (rafId) window.cancelAnimationFrame(rafId);
+      if (fadeTimer) window.clearTimeout(fadeTimer);
     };
   }, []);
 
   useEffect(() => {
+    getRedirectResult(auth)
+      .then((res) => {
+        if (res?.user) {
+          upsertUserProfile(res.user, language).catch(() => undefined);
+          setCurrentUser(res.user);
+          showToast(`Signed in as ${res.user.displayName || res.user.email}`);
+        }
+      })
+      .catch(() => undefined);
+
     const unsub = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
       setAuthReady(true);
@@ -401,9 +479,10 @@ export default function App() {
 
   return (
     <div className={`min-h-screen flex flex-col bg-white text-slate-900 ${isBn ? 'font-bangla' : ''}`}>
-      {/* WHOLE-WEBSITE GLOBAL MOUSE SPOTLIGHT & ACCENT RING */}
+      {/* WHOLE-WEBSITE GLOBAL MOUSE / TOUCH SPOTLIGHT, RING & TAP RIPPLE */}
       <div ref={auraRef} aria-hidden="true" className="global-mouse-aura" />
       <div ref={ringRef} aria-hidden="true" className="global-mouse-ring" />
+      <div ref={rippleRef} aria-hidden="true" className="global-touch-ripple" />
 
       {/* GPU SCROLL PROGRESS INDICATOR */}
       <div aria-hidden="true" className="fixed top-0 left-0 right-0 h-[3px] z-50 pointer-events-none bg-transparent">

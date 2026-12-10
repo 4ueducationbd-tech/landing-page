@@ -1,4 +1,5 @@
-import type { ProgramCatalogItem, University } from '../types/admissions';
+import type { ProgramCatalogItem, University } from '../types/admissions.ts';
+import { SCRAPED_PROGRAMS } from './programs744.ts';
 
 export const HERO_IMAGE = '/src/assets/images/hero_malaysia_campus_1796720559421.jpg';
 export const COUNSELING_IMAGE = '/src/assets/images/student_counseling_khulna_1796720559866.jpg';
@@ -679,7 +680,7 @@ export const UNIVERSITIES: University[] = [
 ];
 
 // Curated Program Catalog reflecting 4ueducation.com/programs (including page 12 items + Foundation to Master/PhD)
-export const PROGRAM_CATALOG: ProgramCatalogItem[] = [
+const CURATED_PROGRAMS: ProgramCatalogItem[] = [
   // Featured items from 4ueducation.com/programs?page=12
   {
     id: 'p12-mahsa-dba',
@@ -1067,3 +1068,17 @@ export const PROGRAM_CATALOG: ProgramCatalogItem[] = [
     tuitionAnnualUsd: 4850,
   },
 ];
+
+// Full Official Catalog (~730+ Malaysian programs merged & deduplicated from 4ueducation.com/programs)
+export const PROGRAM_CATALOG: ProgramCatalogItem[] = (() => {
+  const seen = new Set<string>();
+  const combined: ProgramCatalogItem[] = [];
+  for (const item of [...CURATED_PROGRAMS, ...SCRAPED_PROGRAMS]) {
+    const key = `${item.title.toLowerCase().trim()}::${item.universityName.toLowerCase().trim()}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      combined.push(item);
+    }
+  }
+  return combined;
+})();

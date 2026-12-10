@@ -3,7 +3,6 @@ import crypto from 'crypto';
 import express from 'express';
 import path from 'path';
 import fs from 'fs';
-import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import {
   LEAD_STAGES,
@@ -22,7 +21,7 @@ import {
 } from './src/types/admissions.ts';
 import { UNIVERSITIES, PROGRAM_CATALOG } from './src/data/universities.ts';
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_EMAIL = '4ueducationbd@gmail.com';
 const AUTH_TOKEN_SECRET = process.env.AUTH_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
@@ -1255,7 +1254,9 @@ Pick the best 2-3 university IDs and 2-4 program IDs that genuinely match this s
   });
 
   // Vite dev middleware or production static assets
-  const isProd = process.env.NODE_ENV === 'production' && fs.existsSync(path.resolve(process.cwd(), 'dist'));
+  const isProd =
+    (process.env.NODE_ENV === 'production' || Boolean(process.env.K_SERVICE)) &&
+    fs.existsSync(path.resolve(process.cwd(), 'dist'));
   if (isProd) {
     const distPath = path.resolve(process.cwd(), 'dist');
     app.use(express.static(distPath));
@@ -1263,6 +1264,7 @@ Pick the best 2-3 university IDs and 2-4 program IDs that genuinely match this s
       res.sendFile(path.join(distPath, 'index.html'));
     });
   } else {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',

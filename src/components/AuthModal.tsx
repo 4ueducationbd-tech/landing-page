@@ -13,8 +13,16 @@ import {
   Layers,
   MessageCircle,
 } from 'lucide-react';
-import { signInWithPopup, signOut, type User } from 'firebase/auth';
-import { auth, googleProvider, upsertUserProfile, isAdminUser } from '../lib/firebase';
+import {
+  signInWithPopup,
+  signInWithRedirect,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  updateProfile,
+  signOut,
+  type User,
+} from 'firebase/auth';
+import { auth, googleProvider, upsertUserProfile, isAdminUser, FIREBASE_PROJECT_ID } from '../lib/firebase';
 import type { AuthSessionUser, Language, LeadRecord } from '../types/admissions';
 
 interface AuthModalProps {
@@ -80,14 +88,33 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           : `Signed in with Google as ${cred.user.displayName || cred.user.email}.`
       );
     } catch (err: unknown) {
+      const errCode =
+        typeof err === 'object' && err && 'code' in err ? String((err as { code?: string }).code) : '';
       const msg = err instanceof Error ? err.message : 'Google Sign-In failed.';
-      if (msg.includes('popup-closed-by-user')) {
-        setError(isBn ? 'সাইন-ইন পপআপ বন্ধ করা হয়েছে।' : 'Google sign-in popup was closed before completing.');
-      } else {
+
+      if (
+        errCode === 'auth/popup-blocked' ||
+        errCode === 'auth/operation-not-supported-in-this-environment'
+      ) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirErr) {
+          setError(redirErr instanceof Error ? redirErr.message : 'Google redirect sign-in failed.');
+        }
+      } else if (errCode === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
+        setError(
+          `Domain "${window.location.hostname}" is not yet in Firebase Authorized Domains. Add "${window.location.hostname}" in Firebase Console (${FIREBASE_PROJECT_ID}) -> Authentication -> Settings -> Authorized domains, OR use Email & Password above right now.`
+        );
+      } else if (errCode === 'auth/popup-closed-by-user' || msg.includes('popup-closed-by-user')) {
         setError(
           isBn
-            ? 'এই প্রিভিউ ডোমেইনে গুগল পপআপ ব্লক হয়েছে। অনুগ্রহ করে নিচের ইমেইল ও পাসওয়ার্ড দিয়ে সরাসরি সাইন-আপ বা লগইন করুন—এটি সাথে সাথে কাজ করে!'
-            : 'Google OAuth popup is blocked on this temporary preview URL. Use Email & Password below to sign up or log in instantaneously.'
+            ? 'গুগল সাইন-ইন পপআপ সম্পন্ন হওয়ার আগেই বন্ধ হয়েছে। আবার চেষ্টা করুন অথবা উপরের ইমেইল ফর্ম ব্যবহার করুন।'
+            : 'Google sign-in popup was closed before completing. Retry or use Email & Password above.'
+        );
+      } else {
+        setError(
+          `Google Sign-In error (${errCode || 'OAuth'}): ${msg}. If deploying on "${window.location.hostname}", make sure this domain is added under Firebase Authentication -> Settings -> Authorized domains.`
         );
       }
     } finally {
@@ -130,8 +157,31 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           whatsapp: whatsapp.trim(),
         }),
       });
-      const data = await res.json();
+      const isJson = res.headers.get('content-type')?.includes('application/json');
+      if (res.status === 404 || !isJson) {
+        // Static deploy (e.g. Vercel without Node server): fall back to Firebase Email Auth
+        if (mode === 'signup') {
+          const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+          if (fullName.trim()) {
+            await updateProfile(cred.user, { displayName: fullName.trim() });
+          }
+          await upsertUserProfile(cred.user, language, whatsapp.trim() || undefined).catch(() => undefined);
+          onFirebaseAuthSuccess(
+            cred.user,
+            isBn ? 'সাইন-আপ সফল হয়েছে!' : 'Account created successfully!'
+          );
+        } else {
+          const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+          await upsertUserProfile(cred.user, language).catch(() => undefined);
+          onFirebaseAuthSuccess(
+            cred.user,
+            isBn ? 'লগইন সফল হয়েছে!' : `Welcome back, ${cred.user.displayName || cred.user.email}!`
+          );
+        }
+        return;
+      }
 
+      const data = await res.json();
       if (!res.ok || !data.ok) {
         setError(data.error || (isBn ? 'লগইন বা সাইন-আপ ব্যর্থ হয়েছে।' : 'Authentication failed.'));
         return;
@@ -148,8 +198,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           ? `স্বাগতম ${data.user.displayName}!`
           : `Welcome back, ${data.user.displayName}!`
       );
-    } catch {
-      setError(isBn ? 'সার্ভারের সাথে সংযোগ ব্যর্থ হয়েছে।' : 'Could not reach the authentication server. Please retry.');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Authentication failed.';
+      setError(msg);
     } finally {
       setLoading(false);
     }

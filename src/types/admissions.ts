@@ -64,10 +64,12 @@ export interface ProgramCatalogItem {
   universityName: string;
   city: string;
   level: DegreeLevel;
+  rawLevel?: string;
   subject: string;
   duration: string;
   tuitionRmTotal: string;
   tuitionAnnualUsd: number;
+  url?: string;
   fromPage12?: boolean;
 }
 
