@@ -26,6 +26,10 @@ export type GpaScale = '5.0' | '4.0';
 export type CounselingMode = 'Khulna Office Visit' | 'Online WhatsApp Consultation';
 export type Temperature = 'Hot' | 'Warm' | 'Cold';
 
+// Staff-only CRM roles active now; structured so 'student' role can be enabled later
+export type StaffRole = 'owner' | 'counselor';
+export type UserRole = StaffRole | 'student';
+
 export interface ScoreBreakdown {
   academicFit: number;
   financialReadiness: number;
@@ -78,9 +82,10 @@ export interface AuthSessionUser {
   displayName: string;
   email: string;
   whatsapp?: string;
-  role: 'student' | 'admin';
+  role: UserRole;
+  active?: boolean;
   emailVerified: boolean;
-  provider: 'email' | 'google';
+  provider: 'firebase' | 'portal';
 }
 
 export interface LeadRecord {
@@ -89,21 +94,35 @@ export interface LeadRecord {
   owner_email?: string;
   full_name: string;
   whatsapp: string;
+  alt_phone?: string;
   email?: string;
+  nationality?: string;
+  passport_no?: string;
+  address?: string;
   city?: string;
+  district?: string;
+  contact_method?: string;
   target_country: 'Malaysia';
   degree_level: DegreeLevel;
+  highest_qualification?: string;
+  fields_of_study?: string;
   gpa: number;
   gpa_scale: GpaScale;
   english_status: string;
   budget_usd: number;
   target_intake: string;
+  intake_months?: string;
+  intake_year?: string;
+  study_gap?: string;
   preferred_field: string;
   counseling_mode: CounselingMode;
   preferred_language: Language;
   utm_source: string;
   utm_campaign: string;
-  source: 'Website Form' | 'AI Web Chat' | 'WhatsApp' | 'Meta Ad';
+  utm?: Record<string, string>;
+  campaign?: string;
+  source: 'Website Form' | 'AI Web Chat' | 'WhatsApp' | 'Meta Ad' | string;
+  source_detail?: string;
   score: number;
   score_breakdown: ScoreBreakdown;
   temperature: Temperature;
@@ -111,8 +130,25 @@ export interface LeadRecord {
   lead_status: LeadStatus;
   lost_reason?: string;
   recommended_universities: string[];
+  assignedTo?: string;
+  nextFollowUpAt?: string;
+  notes?: string;
+  aiSummary?: string;
+  extra?: Record<string, unknown>;
+  created_by?: string;
   created_at: string;
   updated_at: string;
+}
+
+export type LeadActivityType = 'call' | 'whatsapp' | 'note' | 'stage_change' | 'assignment';
+
+export interface LeadActivity {
+  id: string;
+  leadId: string;
+  type: LeadActivityType;
+  text: string;
+  byUid: string;
+  createdAt: string;
 }
 
 export interface ExtractedSlots {

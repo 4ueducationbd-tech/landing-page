@@ -22,11 +22,15 @@ import {
   LogIn,
   UserCheck,
   Calculator,
+  Search,
+  ExternalLink,
 } from 'lucide-react';
-import { getRedirectResult, onAuthStateChanged, type User } from 'firebase/auth';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import { TRANSLATIONS } from './data/i18n';
 import {
   UNIVERSITIES,
+  EXTENDED_PARTNER_DIRECTORY,
+  TOTAL_PARTNER_UNIVERSITIES,
   HERO_IMAGE,
   COUNSELING_IMAGE,
   GRADUATION_IMAGE,
@@ -39,11 +43,8 @@ import { SpotlightCard } from './components/SpotlightCard';
 import { InteractiveToolsSection } from './components/InteractiveToolsSection';
 import {
   auth,
-  fetchUserLeadsFromFirestore,
-  isAdminUser,
-  saveLeadToFirestore,
-  updateLeadInFirestore,
-  upsertUserProfile,
+  getFreshIdToken,
+  getUserRoleFromClaims,
 } from './lib/firebase';
 import type {
   AuthSessionUser,
@@ -53,6 +54,7 @@ import type {
   LeadStage,
   LeadStatus,
   University,
+  UserRole,
 } from './types/admissions';
 
 const LOGO_URL = '/assets/aistudio/4ueducationlogoa_9a76d6ba.png';
@@ -118,14 +120,17 @@ export default function App() {
   // Toast State
   const [toast, setToast] = useState<string | null>(null);
 
-  // Firebase & Server Session Auth State (Bearer token held strictly in memory)
+  // Auth State (Firebase ID token / server portal Bearer token held strictly in memory; zero direct Firestore reads/writes)
   const [authReady, setAuthReady] = useState(false);
   const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [sessionUser, setSessionUser] = useState<AuthSessionUser | null>(null);
+  const [portalUser, setPortalUser] = useState<AuthSessionUser | null>(null);
+  const [userRole, setUserRole] = useState<UserRole | null>(null);
   const [authToken, setAuthToken] = useState<string | null>(null);
+  const [studentLeads, setStudentLeads] = useState<LeadRecord[]>([]);
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [cloudLeads, setCloudLeads] = useState<LeadRecord[]>([]);
   const [showAllUniversities, setShowAllUniversities] = useState(false);
+  const [partnerSearch, setPartnerSearch] = useState('');
+  const [partnerCountry, setPartnerCountry] = useState<'ALL' | 'Malaysia' | 'Turkey' | 'Northern Cyprus'>('ALL');
 
   // Global Mouse & Mobile Touch Interaction State (Zero React re-render lag via refs)
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -332,40 +337,46 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => {
-    getRedirectResult(auth)
-      .then((res) => {
-        if (res?.user) {
-          upsertUserProfile(res.user, language).catch(() => undefined);
-          setCurrentUser(res.user);
-          showToast(`Signed in as ${res.user.displayName || res.user.email}`);
-        }
-      })
-      .catch(() => undefined);
+  const portalUserRef = useRef<AuthSessionUser | null>(null);
+  portalUserRef.current = portalUser;
 
+  const fetchStudentLeads = async (token: string | null) => {
+    if (!token) {
+      setStudentLeads([]);
+      return;
+    }
+    try {
+      const res = await fetch('/api/portal/student/leads', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (res.ok && data.ok && Array.isArray(data.leads)) {
+        setStudentLeads(data.leads);
+      }
+    } catch {
+      // Ignore transient fetch errors
+    }
+  };
+
+  useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
-      setAuthReady(true);
       if (user) {
-        try {
-          const userLeads = await fetchUserLeadsFromFirestore(user);
-          setCloudLeads(userLeads);
-          if (isAdminUser(user) && userLeads.length > 0) {
-            setLeads((prev) => {
-              const seen = new Set(prev.map((l) => l.id));
-              const merged = [...prev];
-              for (const cl of userLeads) {
-                if (!seen.has(cl.id)) merged.unshift(cl);
-              }
-              return merged;
-            });
-          }
-        } catch {
-          // Keep local Express seed leads active if Firestore rules or verification pending
-        }
-      } else {
-        setCloudLeads([]);
+        const [token, role] = await Promise.all([
+          getFreshIdToken(user),
+          getUserRoleFromClaims(user),
+        ]);
+        portalUserRef.current = null;
+        setPortalUser(null);
+        setAuthToken(token);
+        setUserRole(role ?? 'student');
+        await fetchStudentLeads(token);
+      } else if (!portalUserRef.current) {
+        setAuthToken(null);
+        setUserRole(null);
+        setStudentLeads([]);
       }
+      setAuthReady(true);
     });
     return () => unsub();
   }, []);
@@ -383,35 +394,28 @@ export default function App() {
       });
   }, []);
 
-  const isAuthed = Boolean(sessionUser || currentUser);
-  const authedFirstName = (sessionUser?.displayName || currentUser?.displayName || 'PORTAL').split(' ')[0].toUpperCase();
+  const isAuthed = Boolean(portalUser || currentUser);
+  const activeRole = portalUser?.role ?? userRole ?? (currentUser ? 'student' : null);
+  const authedDisplayName =
+    portalUser?.displayName ||
+    currentUser?.displayName ||
+    portalUser?.email?.split('@')[0] ||
+    currentUser?.email?.split('@')[0] ||
+    'PORTAL';
+  const authedFirstName = authedDisplayName.split(' ')[0].toUpperCase();
 
   const handleLeadIngested = (lead: LeadRecord, sheetRow: Record<string, unknown>) => {
     setLeads((prev) => {
       const exists = prev.some((l) => l.id === lead.id);
       return exists ? prev.map((l) => (l.id === lead.id ? lead : l)) : [lead, ...prev];
     });
-    setLatestSheetRow(sheetRow);
-
-    if (sessionUser) {
-      setCloudLeads((prev) => {
+    if (isAuthed) {
+      setStudentLeads((prev) => {
         const exists = prev.some((l) => l.id === lead.id);
         return exists ? prev.map((l) => (l.id === lead.id ? lead : l)) : [lead, ...prev];
       });
     }
-
-    if (currentUser && currentUser.emailVerified) {
-      saveLeadToFirestore(lead, currentUser)
-        .then(() => {
-          setCloudLeads((prev) => {
-            const exists = prev.some((l) => l.id === lead.id);
-            return exists ? prev.map((l) => (l.id === lead.id ? lead : l)) : [lead, ...prev];
-          });
-        })
-        .catch(() => {
-          // Handled inside saveLeadToFirestore telemetry
-        });
-    }
+    setLatestSheetRow(sheetRow);
 
     showToast(
       language === 'bn'
@@ -424,18 +428,17 @@ export default function App() {
     id: string,
     payload: { lead_stage?: LeadStage; lead_status?: LeadStatus; lost_reason?: string }
   ) => {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (authToken) headers.Authorization = `Bearer ${authToken}`;
     const res = await fetch(`/api/v1/leads/${id}`, {
       method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(payload),
     });
     const data = await res.json();
     if (res.ok && data.ok) {
       setLeads((prev) => prev.map((l) => (l.id === id ? data.lead : l)));
       setLatestSheetRow(data.googleSheetRow);
-      if (isAdminUser(currentUser)) {
-        updateLeadInFirestore(id, payload).catch(() => undefined);
-      }
       showToast(`Updated ${data.lead.full_name}: ${data.lead.lead_stage} · ${data.lead.lead_status}`);
     }
   };
@@ -454,6 +457,16 @@ export default function App() {
     }
     return filteredUniversities.slice(0, 6);
   }, [filteredUniversities, showAllUniversities, cityFilter, levelFilter]);
+
+  const filteredExtendedPartners = useMemo(() => {
+    const q = partnerSearch.trim().toLowerCase();
+    return EXTENDED_PARTNER_DIRECTORY.filter((item) => {
+      const countryMatch = partnerCountry === 'ALL' || item.country === partnerCountry;
+      const queryMatch =
+        !q || item.name.toLowerCase().includes(q) || item.city.toLowerCase().includes(q) || item.country.toLowerCase().includes(q);
+      return countryMatch && queryMatch;
+    });
+  }, [partnerSearch, partnerCountry]);
 
   const toggleDoc = (id: string) => {
     setCheckedDocs((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
@@ -517,11 +530,11 @@ export default function App() {
             <LogIn className="w-4 h-4 text-[#FDBA74] shrink-0" />
           )}
           <span className="truncate">
-            {(authReady || sessionUser) && isAuthed
+            {authReady && isAuthed
               ? authedFirstName
               : language === 'bn'
-              ? 'লগইন / সাইনআপ'
-              : 'SIGN IN / UP'}
+              ? 'লগইন / পোর্টাল'
+              : 'LOGIN / PORTAL'}
           </span>
         </button>
 
@@ -699,10 +712,10 @@ export default function App() {
                   {isAuthed ? <UserCheck className="w-4 h-4 text-[#FDBA74]" /> : <LogIn className="w-4 h-4 text-[#FDBA74]" />}
                   <span>
                     {isAuthed
-                      ? `${sessionUser?.displayName || currentUser?.displayName || 'Account'} (${cloudLeads.length})`
+                      ? `${portalUser?.displayName || currentUser?.displayName || portalUser?.email || currentUser?.email || 'User'} (${activeRole || 'student'})`
                       : language === 'bn'
-                      ? 'লগইন / সাইন আপ করুন'
-                      : 'Sign In / Create Account'}
+                      ? 'স্টুডেন্ট ও স্টাফ লগইন'
+                      : 'Student & Staff Login'}
                   </span>
                 </button>
                 <button
@@ -930,7 +943,7 @@ export default function App() {
         </div>
       </section>
 
-      {/* MALAYSIAN UNIVERSITY DIRECTORY (All 19 Official 4U Education Partners) */}
+      {/* MALAYSIAN & GLOBAL UNIVERSITY DIRECTORY (147 Official 4U Education Partners) */}
       <section id="universities" className="py-16 lg:py-20 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 md:pr-48 xl:pr-44 space-y-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
@@ -1035,6 +1048,91 @@ export default function App() {
             ))}
           </div>
 
+          {showAllUniversities && (
+            <div className="rounded-2xl border border-blue-200 bg-[#F8FAFC] p-5 sm:p-6 space-y-5">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#F97316]">
+                    {isBn
+                      ? `৪U এডুকেশন ${TOTAL_PARTNER_UNIVERSITIES} পার্টনার নেটওয়ার্ক`
+                      : `4U Education ${TOTAL_PARTNER_UNIVERSITIES} Partner University Network`}
+                  </div>
+                  <h3 className="font-display font-bold text-lg sm:text-xl text-[#08388C]">
+                    {isBn
+                      ? 'মালয়েশিয়া ও আন্তর্জাতিক আরও পার্টনার বিশ্ববিদ্যালয়সমূহ'
+                      : 'Extended Malaysian Public/Private & Global Partner Directory'}
+                  </h3>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    {isBn
+                      ? `উপরের ফিচার্ড ক্যাম্পাসসহ আমাদের মোট ${TOTAL_PARTNER_UNIVERSITIES}টি পার্টনার বিশ্ববিদ্যালয়ে আবেদন ও স্কলারশিপ সহায়তা পাওয়া যায়।`
+                      : `Including the featured campuses above, our counselors process direct admissions across ${TOTAL_PARTNER_UNIVERSITIES} partner institutions in Malaysia & worldwide.`}
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <div className="relative">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                    <input
+                      type="text"
+                      value={partnerSearch}
+                      onChange={(e) => setPartnerSearch(e.target.value)}
+                      placeholder={isBn ? 'বিশ্ববিদ্যালয় খুঁজুন...' : 'Search partner university...'}
+                      className="pl-9 pr-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8] w-full sm:w-56"
+                    />
+                  </div>
+                  <select
+                    aria-label="Filter partner directory by country"
+                    value={partnerCountry}
+                    onChange={(e) =>
+                      setPartnerCountry(e.target.value as 'ALL' | 'Malaysia' | 'Turkey' | 'Northern Cyprus')
+                    }
+                    className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800"
+                  >
+                    <option value="ALL">{isBn ? 'সকল দেশ' : 'All Destinations'}</option>
+                    <option value="Malaysia">Malaysia</option>
+                    <option value="Turkey">Turkey</option>
+                    <option value="Northern Cyprus">Northern Cyprus</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[360px] overflow-y-auto pr-1">
+                {filteredExtendedPartners.map((partner) => (
+                  <div
+                    key={`${partner.country}-${partner.name}`}
+                    className="bg-white rounded-xl border border-slate-200 hover:border-[#1D4ED8] p-3.5 flex items-center justify-between gap-3 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-xs text-slate-900 truncate">{partner.name}</div>
+                      <div className="text-[11px] text-slate-500">
+                        {partner.city} · {partner.country}
+                      </div>
+                    </div>
+                    {partner.url ? (
+                      <a
+                        href={partner.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EFF6FF] hover:bg-[#1D4ED8] text-[#08388C] hover:text-white text-[11px] font-semibold transition-colors"
+                      >
+                        <span>{isBn ? 'বিস্তারিত' : 'Profile'}</span>
+                        <ExternalLink className="w-3 h-3" />
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => scrollToFormWithField()}
+                        className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#EFF6FF] hover:bg-[#F97316] text-[#08388C] hover:text-white text-[11px] font-semibold transition-colors"
+                      >
+                        {isBn ? 'যোগ্যতা যাচাই' : 'Apply'}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {filteredUniversities.length > 6 && cityFilter === 'ALL' && levelFilter === 'ALL' && (
             <div className="flex justify-center pt-2">
               <button
@@ -1047,8 +1145,8 @@ export default function App() {
                     ? 'সংক্ষিপ্ত তালিকা দেখুন'
                     : 'Show Featured 6 Universities'
                   : isBn
-                  ? `সব ১৯টি মালয়েশিয়ান পার্টনার বিশ্ববিদ্যালয় দেখুন (+${filteredUniversities.length - 6}টি)`
-                  : `View All ${filteredUniversities.length} Official Partner Universities`}
+                  ? `সব ${TOTAL_PARTNER_UNIVERSITIES}টি অফিসিয়াল পার্টনার বিশ্ববিদ্যালয় দেখুন`
+                  : `View All ${TOTAL_PARTNER_UNIVERSITIES} Official Partner Universities`}
               </button>
             </div>
           )}
@@ -1517,36 +1615,42 @@ export default function App() {
         />
       )}
 
-      {/* AUTH / STUDENT PORTAL MODAL */}
+      {/* DUAL STUDENT & STAFF PORTAL AUTH MODAL */}
       {authModalOpen && (
         <AuthModal
           language={language}
           firebaseUser={currentUser}
-          sessionUser={sessionUser}
-          cloudLeads={cloudLeads}
+          portalUser={portalUser}
+          userRole={activeRole}
+          authToken={authToken}
+          studentLeads={studentLeads}
           onClose={() => setAuthModalOpen(false)}
-          onServerAuthSuccess={(user, token, msg) => {
-            setSessionUser(user);
-            setAuthToken(token);
-            showToast(msg);
-            fetch('/api/auth/leads', {
-              headers: { Authorization: `Bearer ${token}` },
-            })
-              .then((r) => r.json())
-              .then((d) => {
-                if (d.ok && Array.isArray(d.leads)) setCloudLeads(d.leads);
-              })
-              .catch(() => undefined);
-          }}
-          onFirebaseAuthSuccess={(user, msg) => {
+          onFirebaseAuthSuccess={async (user, msg) => {
+            setPortalUser(null);
             setCurrentUser(user);
+            const [token, role] = await Promise.all([
+              getFreshIdToken(user),
+              getUserRoleFromClaims(user),
+            ]);
+            setAuthToken(token);
+            setUserRole(role ?? 'student');
+            await fetchStudentLeads(token);
+            showToast(msg);
+          }}
+          onPortalAuthSuccess={async (user, token, msg) => {
+            setCurrentUser(null);
+            setPortalUser(user);
+            setAuthToken(token);
+            setUserRole(user.role);
+            await fetchStudentLeads(token);
             showToast(msg);
           }}
           onSignOutAll={() => {
-            setSessionUser(null);
+            setPortalUser(null);
             setAuthToken(null);
+            setUserRole(null);
             setCurrentUser(null);
-            setCloudLeads([]);
+            setStudentLeads([]);
             showToast(isBn ? 'লগআউট সম্পন্ন হয়েছে।' : 'Signed out successfully.');
           }}
           onOpenAdminTab={(tab) => setModalTab(tab)}

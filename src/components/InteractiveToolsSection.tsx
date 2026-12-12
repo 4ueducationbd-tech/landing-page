@@ -263,7 +263,7 @@ export const InteractiveToolsSection: React.FC<InteractiveToolsSectionProps> = (
             </div>
             <h2 className="font-display font-bold text-2xl sm:text-3xl text-[#08388C] tracking-tight">
               {isBn
-                ? 'স্নাতক/মাস্টার্স স্কলারশিপ ক্যালকুলেটর ও ১৯+ পার্টনার প্রোগ্রাম'
+                ? 'স্নাতক/মাস্টার্স স্কলারশিপ ক্যালকুলেটর ও ১৪৭ পার্টনার নেটওয়ার্ক'
                 : 'Live Scholarship Estimator & AI Program Finder'}
             </h2>
           </div>
@@ -540,7 +540,7 @@ export const InteractiveToolsSection: React.FC<InteractiveToolsSectionProps> = (
           </div>
         ) : activeTool === 'finder' ? (
           <div className="bg-[#F8FAFC] p-5 sm:p-6 rounded-xl border border-slate-200 space-y-5">
-            {/* Multi-Filter Bar across all 19 Partner Universities & 4ueducation.com/programs */}
+            {/* Multi-Filter Bar across 147 Partner Network & 4ueducation.com/programs */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <div className="relative">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -587,7 +587,7 @@ export const InteractiveToolsSection: React.FC<InteractiveToolsSectionProps> = (
                 onChange={(e) => setFilterUniversityId(e.target.value)}
                 className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800"
               >
-                <option value="ALL">{isBn ? 'সব ১৯টি পার্টনার বিশ্ববিদ্যালয়' : 'All 19 Partner Universities'}</option>
+                <option value="ALL">{isBn ? 'সব ১৪৭টি পার্টনার বিশ্ববিদ্যালয়' : 'All 147 Partner Universities'}</option>
                 {UNIVERSITIES.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.name}

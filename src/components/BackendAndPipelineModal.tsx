@@ -171,69 +171,40 @@ const { data, error } = await supabase
   .select()
   .single();`;
 
-const FIREBASE_RULES = `// firestore.rules — Enforces 7 lead_stage & 4 lead_status values
+const FIREBASE_RULES = `// firestore.rules — Two-Zone Backend-Enforced Model
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function validStage(stage) {
-      return stage in [
-        'New Application',
-        'File Submitted',
-        'LOE Released / Offer Letter',
-        'Visa Submission',
-        'SEV (Single Entry Visa) Submission',
-        'Flight Booking',
-        'Fly to MY'
-      ];
-    }
+    match /{document=**} { allow read, write: if false; }
 
-    function validStatus(status) {
-      return status in ['Ongoing process', 'Fly', 'Lost', 'Need Followup'];
-    }
+    // Zone 1: Public catalog (read-only for clients)
+    match /universities/{id} { allow read: if true; allow write: if false; }
+    match /programs/{id}     { allow read: if true; allow write: if false; }
+    match /blog/{id}         { allow read: if true; allow write: if false; }
+    match /faqs/{id}         { allow read: if true; allow write: if false; }
 
-    match /tenants/{tenantId}/leads/{leadId} {
-      // Public website form can create new applications safely
-      allow create: if request.resource.data.lead_stage == 'New Application'
-                    && request.resource.data.lead_status == 'Ongoing process'
-                    && request.resource.data.full_name is string
-                    && request.resource.data.whatsapp is string;
-
-      // Authenticated counselors/owners can read & advance stages
-      allow read: if request.auth != null;
-      allow update: if request.auth != null
-                    && validStage(request.resource.data.lead_stage)
-                    && validStatus(request.resource.data.lead_status);
-    }
+    // Zone 2: Private CRM (Admin SDK only; zero client access)
+    match /leads/{id}          { allow read, write: if false; }
+    match /leadActivities/{id} { allow read, write: if false; }
+    match /users/{id}          { allow read, write: if false; }
+    match /settings/{id}       { allow read, write: if false; }
+    match /auditLogs/{id}      { allow read, write: if false; }
   }
 }`;
 
-const FIREBASE_CLIENT_CODE = `// 1. npm install firebase
-import { doc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from './firebaseConfig';
+const FIREBASE_CLIENT_CODE = `// Clients NEVER read or write private collections directly.
+// 1. Public leads post to the rate-limited Express API:
+await fetch('/api/public/leads', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(leadPayload),
+});
 
-// 2. Save new student lead from Eligibility Form or AI Chat
-export async function saveLeadToFirestore(tenantId, lead) {
-  const leadRef = doc(db, 'tenants', tenantId, 'leads', lead.whatsapp);
-  await setDoc(leadRef, {
-    ...lead,
-    target_country: 'Malaysia',
-    lead_stage: 'New Application',
-    lead_status: 'Ongoing process',
-    created_at: serverTimestamp(),
-    updated_at: serverTimestamp(),
-  }, { merge: true });
-}
-
-// 3. Move stage & auto-sync 'Fly' status when reaching 'Fly to MY'
-export async function updateLeadStage(tenantId, leadId, nextStage, nextStatus, lostReason) {
-  const leadRef = doc(db, 'tenants', tenantId, 'leads', leadId);
-  await updateDoc(leadRef, {
-    lead_stage: nextStage,
-    lead_status: nextStage === 'Fly to MY' ? 'Fly' : nextStatus,
-    lost_reason: nextStatus === 'Lost' ? (lostReason || '') : null,
-    updated_at: serverTimestamp(),
-  });
-}`;
+// 2. Staff CRM requests send their Firebase ID Token to Express:
+const idToken = await auth.currentUser?.getIdToken();
+await fetch('/api/leads', {
+  headers: { Authorization: \`Bearer \${idToken}\` },
+});`;
 
 const SHEETS_APPS_SCRIPT = `// Google Sheet Columns (Row 1 Headers):
 // lead_id | created_at | full_name | whatsapp | target_country | degree_level | gpa |

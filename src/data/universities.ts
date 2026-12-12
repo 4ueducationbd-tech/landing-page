@@ -1082,3 +1082,84 @@ export const PROGRAM_CATALOG: ProgramCatalogItem[] = (() => {
   }
   return combined;
 })();
+
+export const TOTAL_PARTNER_UNIVERSITIES = 147;
+
+export interface ExtendedPartnerItem {
+  name: string;
+  country: 'Malaysia' | 'Turkey' | 'Northern Cyprus';
+  city: string;
+  url?: string;
+}
+
+export const EXTENDED_PARTNER_DIRECTORY: ExtendedPartnerItem[] = [
+  // Additional Malaysian Partner Universities (Public, Branch & Private)
+  { name: "Taylor's University", country: 'Malaysia', city: 'Subang Jaya' },
+  { name: 'Sunway University', country: 'Malaysia', city: 'Bandar Sunway' },
+  { name: 'UCSI University', country: 'Malaysia', city: 'Kuala Lumpur' },
+  { name: 'Monash University Malaysia', country: 'Malaysia', city: 'Bandar Sunway' },
+  { name: 'University of Nottingham Malaysia', country: 'Malaysia', city: 'Semenyih' },
+  { name: 'Heriot-Watt University Malaysia', country: 'Malaysia', city: 'Putrajaya' },
+  { name: 'Universiti Malaya (UM)', country: 'Malaysia', city: 'Kuala Lumpur' },
+  { name: 'Universiti Teknologi Malaysia (UTM)', country: 'Malaysia', city: 'Johor Bahru / KL' },
+  { name: 'Universiti Putra Malaysia (UPM)', country: 'Malaysia', city: 'Serdang' },
+  { name: 'Universiti Kebangsaan Malaysia (UKM)', country: 'Malaysia', city: 'Bangi' },
+  { name: 'Universiti Sains Malaysia (USM)', country: 'Malaysia', city: 'Penang' },
+  { name: 'International Islamic University Malaysia (IIUM)', country: 'Malaysia', city: 'Gombak' },
+  { name: 'SEGi University & Colleges', country: 'Malaysia', city: 'Kota Damansara' },
+  { name: 'INTI International University & Colleges', country: 'Malaysia', city: 'Nilai / Subang' },
+  { name: 'Multimedia University (MMU)', country: 'Malaysia', city: 'Cyberjaya / Melaka' },
+  { name: 'Universiti Teknologi PETRONAS (UTP)', country: 'Malaysia', city: 'Seri Iskandar' },
+  { name: 'HELP University', country: 'Malaysia', city: 'Kuala Lumpur' },
+  { name: 'Xiamen University Malaysia', country: 'Malaysia', city: 'Sepang' },
+  { name: 'Curtin University Malaysia', country: 'Malaysia', city: 'Miri Sarawak' },
+  { name: 'Limkokwing University of Creative Technology', country: 'Malaysia', city: 'Cyberjaya' },
+  { name: 'IMU University (International Medical University)', country: 'Malaysia', city: 'Bukit Jalil KL' },
+  { name: 'University of Southampton Malaysia', country: 'Malaysia', city: 'Johor Bahru' },
+  { name: 'University of Reading Malaysia', country: 'Malaysia', city: 'Johor Bahru' },
+  { name: 'Manipal University College Malaysia', country: 'Malaysia', city: 'Melaka' },
+  { name: 'UOW Malaysia KDU', country: 'Malaysia', city: 'Glenmarie / Penang' },
+  { name: 'Quest International University (QIU)', country: 'Malaysia', city: 'Ipoh' },
+  { name: 'Binary University of Management & Entrepreneurship', country: 'Malaysia', city: 'Puchong' },
+  { name: 'Berjaya University College', country: 'Malaysia', city: 'Kuala Lumpur' },
+  { name: 'Infrastructure University Kuala Lumpur (IUKL)', country: 'Malaysia', city: 'Kajang' },
+  { name: 'Management & Science College (MSU College)', country: 'Malaysia', city: 'Kuala Lumpur' },
+  // Official Global Partner Universities published on 4ueducation.com/universities
+  { name: 'Eastern Mediterranean University', country: 'Northern Cyprus', city: 'Famagusta', url: 'https://4ueducation.com/universities/47' },
+  { name: 'Bahçeşehir Cyprus University', country: 'Northern Cyprus', city: 'Nicosia', url: 'https://4ueducation.com/universities/11' },
+  { name: 'Final International University', country: 'Northern Cyprus', city: 'Kyrenia', url: 'https://4ueducation.com/universities/27' },
+  { name: 'University of Kyrenia', country: 'Northern Cyprus', city: 'Kyrenia', url: 'https://4ueducation.com/universities/30' },
+  { name: 'Rauf Denktas University', country: 'Northern Cyprus', city: 'Nicosia', url: 'https://4ueducation.com/universities/29' },
+  { name: 'Bahcesehir University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/42' },
+  { name: 'Istanbul Medipol University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/16' },
+  { name: 'Istanbul Aydin University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/51' },
+  { name: 'Istanbul Bilgi University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/52' },
+  { name: 'Özyeğin University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/20' },
+  { name: 'Yeditepe University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/70' },
+  { name: 'Kadir Has University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/64' },
+  { name: 'Istanbul Gelisim University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/55' },
+  { name: 'Istanbul Atlas University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/15' },
+  { name: 'Istanbul Galata University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/53' },
+  { name: 'Istanbul Gedik University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/54' },
+  { name: 'Acibadem University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/35' },
+  { name: 'Altinbas University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/37' },
+  { name: 'Biruni University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/45' },
+  { name: 'Beykent University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/43' },
+  { name: 'Beykoz University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/44' },
+  { name: 'Dogus University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/46' },
+  { name: 'Fenerbahçe University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/48' },
+  { name: 'Haliç University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/13' },
+  { name: 'Ibn Haldun University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/49' },
+  { name: 'Isik University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/50' },
+  { name: 'Maltepe University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/66' },
+  { name: 'Üsküdar University', country: 'Turkey', city: 'Istanbul', url: 'https://4ueducation.com/universities/69' },
+  { name: 'Ankara Bilim University', country: 'Turkey', city: 'Ankara', url: 'https://4ueducation.com/universities/38' },
+  { name: 'Atilim University', country: 'Turkey', city: 'Ankara', url: 'https://4ueducation.com/universities/41' },
+  { name: 'Lokman Hekim University', country: 'Turkey', city: 'Ankara', url: 'https://4ueducation.com/universities/65' },
+  { name: 'Ostim Technical University', country: 'Turkey', city: 'Ankara', url: 'https://4ueducation.com/universities/68' },
+  { name: 'Antalya Bilim University', country: 'Turkey', city: 'Antalya', url: 'https://4ueducation.com/universities/40' },
+  { name: 'Alanya University', country: 'Turkey', city: 'Alanya', url: 'https://4ueducation.com/universities/36' },
+  { name: 'Izmir University of Economics', country: 'Turkey', city: 'Izmir', url: 'https://4ueducation.com/universities/63' },
+  { name: 'Mudanya University', country: 'Turkey', city: 'Bursa', url: 'https://4ueducation.com/universities/67' },
+];
+

@@ -7,7 +7,6 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import {
   LEAD_STAGES,
   LEAD_STATUSES,
-  type AuthSessionUser,
   type CounselingMode,
   type DegreeLevel,
   type GpaScale,
@@ -22,21 +21,31 @@ import {
 import { UNIVERSITIES, PROGRAM_CATALOG } from './src/data/universities.ts';
 
 const PORT = Number(process.env.PORT) || 3000;
-const ADMIN_EMAIL = '4ueducationbd@gmail.com';
-const AUTH_TOKEN_SECRET = process.env.AUTH_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+const OWNER_EMAIL = (process.env.SEED_OWNER_EMAIL || '4ueducationbd@gmail.com').trim().toLowerCase();
+const FIREBASE_PROJECT_ID = (() => {
+  try {
+    const raw = fs.readFileSync(path.resolve(process.cwd(), 'firebase-applet-config.json'), 'utf8');
+    const parsed = JSON.parse(raw) as { projectId?: string };
+    return parsed.projectId || 'primeval-wording-h8spf';
+  } catch {
+    return 'primeval-wording-h8spf';
+  }
+})();
+const PORTAL_TOKEN_SECRET = process.env.PORTAL_SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 
-interface StoredUserAccount {
+interface PortalAccount {
   id: string;
   displayName: string;
   email: string;
   whatsapp?: string;
-  role: 'student' | 'admin';
+  role: 'owner' | 'counselor' | 'student';
   salt: string;
   passwordHash: string;
   createdAt: string;
 }
 
-const userAccountStore = new Map<string, StoredUserAccount>();
+const portalAccountStore = new Map<string, PortalAccount>();
+let claimedOwnerCredential: { salt: string; passwordHash: string; displayName: string } | null = null;
 
 function hashPasswordScrypt(password: string, salt: string): string {
   return crypto.scryptSync(password, salt, 64).toString('hex');
@@ -49,7 +58,17 @@ function verifyPasswordScrypt(password: string, salt: string, storedHex: string)
   return crypto.timingSafeEqual(derived, storedBuf);
 }
 
-function signAuthToken(user: AuthSessionUser): string {
+interface VerifiedPortalUser {
+  id: string;
+  displayName: string;
+  email: string;
+  whatsapp?: string;
+  role: 'owner' | 'counselor' | 'student';
+  emailVerified: boolean;
+  provider: 'firebase' | 'portal';
+}
+
+function signPortalToken(user: VerifiedPortalUser): string {
   const payload = {
     sub: user.id,
     email: user.email,
@@ -59,29 +78,25 @@ function signAuthToken(user: AuthSessionUser): string {
     exp: Date.now() + 1000 * 60 * 60 * 24 * 7,
   };
   const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const sig = crypto.createHmac('sha256', AUTH_TOKEN_SECRET).update(encoded).digest('base64url');
+  const sig = crypto.createHmac('sha256', PORTAL_TOKEN_SECRET).update(encoded).digest('base64url');
   return `${encoded}.${sig}`;
 }
 
-function verifyAuthToken(authHeader?: string): AuthSessionUser | null {
-  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
-  const token = authHeader.slice(7).trim();
+function verifyPortalToken(token: string): VerifiedPortalUser | null {
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [encoded, sig] = parts;
-  const expectedSig = crypto.createHmac('sha256', AUTH_TOKEN_SECRET).update(encoded).digest('base64url');
+  const expectedSig = crypto.createHmac('sha256', PORTAL_TOKEN_SECRET).update(encoded).digest('base64url');
   const sigBuf = Buffer.from(sig);
   const expBuf = Buffer.from(expectedSig);
-  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
-    return null;
-  }
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
   try {
     const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as {
       sub: string;
       email: string;
       displayName: string;
       whatsapp?: string;
-      role: 'student' | 'admin';
+      role: 'owner' | 'counselor' | 'student';
       exp: number;
     };
     if (!parsed.exp || parsed.exp < Date.now()) return null;
@@ -90,13 +105,98 @@ function verifyAuthToken(authHeader?: string): AuthSessionUser | null {
       displayName: parsed.displayName,
       email: parsed.email,
       whatsapp: parsed.whatsapp || undefined,
-      role: parsed.role === 'admin' ? 'admin' : 'student',
+      role: parsed.role,
       emailVerified: true,
-      provider: 'email',
+      provider: 'portal',
     };
   } catch {
     return null;
   }
+}
+
+let cachedGoogleCerts: { certs: Record<string, string>; expiresAt: number } | null = null;
+
+async function getGooglePublicCerts(): Promise<Record<string, string>> {
+  if (cachedGoogleCerts && cachedGoogleCerts.expiresAt > Date.now()) {
+    return cachedGoogleCerts.certs;
+  }
+  const resp = await fetch(
+    'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com'
+  );
+  if (!resp.ok) throw new Error('Unable to fetch Firebase public keys');
+  const certs = (await resp.json()) as Record<string, string>;
+  cachedGoogleCerts = { certs, expiresAt: Date.now() + 1000 * 60 * 60 };
+  return certs;
+}
+
+async function verifyFirebaseJwt(token: string): Promise<VerifiedPortalUser | null> {
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  try {
+    const [headerB64, payloadB64, sigB64] = parts;
+    const header = JSON.parse(Buffer.from(headerB64, 'base64url').toString('utf8')) as {
+      alg?: string;
+      kid?: string;
+    };
+    if (header.alg !== 'RS256' || !header.kid) return null;
+    const certs = await getGooglePublicCerts();
+    const pem = certs[header.kid];
+    if (!pem) return null;
+    const verifier = crypto.createVerify('RSA-SHA256');
+    verifier.update(`${headerB64}.${payloadB64}`);
+    verifier.end();
+    const validSig = verifier.verify(pem, Buffer.from(sigB64, 'base64url'));
+    if (!validSig) return null;
+
+    const payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8')) as {
+      aud?: string;
+      iss?: string;
+      sub?: string;
+      exp?: number;
+      email?: string;
+      email_verified?: boolean;
+      name?: string;
+      role?: string;
+    };
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (
+      payload.aud !== FIREBASE_PROJECT_ID ||
+      payload.iss !== `https://securetoken.google.com/${FIREBASE_PROJECT_ID}` ||
+      !payload.sub ||
+      !payload.exp ||
+      payload.exp <= nowSec
+    ) {
+      return null;
+    }
+
+    const email = (payload.email || '').toLowerCase();
+    let role: 'owner' | 'counselor' | 'student' = 'student';
+    if (payload.role === 'owner' || payload.role === 'counselor' || payload.role === 'student') {
+      role = payload.role;
+    } else if (email === OWNER_EMAIL && payload.email_verified) {
+      role = 'owner';
+    }
+
+    return {
+      id: payload.sub,
+      displayName: payload.name || email.split('@')[0] || '4U User',
+      email,
+      role,
+      emailVerified: Boolean(payload.email_verified),
+      provider: 'firebase',
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function verifyBearerUser(authHeader?: string): Promise<VerifiedPortalUser | null> {
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+  const token = authHeader.slice(7).trim();
+  if (!token) return null;
+  const portalUser = verifyPortalToken(token);
+  if (portalUser) return portalUser;
+  return verifyFirebaseJwt(token);
 }
 
 interface UniRule {
@@ -488,8 +588,183 @@ async function startServer() {
     })
   );
 
-  // Server-backed Email/Password Authentication (works immediately out-of-the-box)
-  app.post('/api/auth/signup', (req, res) => {
+  // Portal Status & First-Run Owner Setup (no hardcoded passwords; env ADMIN_PASSCODE overrides claimed hash)
+  app.get('/api/portal/owner-status', (_req, res) => {
+    const envPasscodeConfigured = Boolean(process.env.ADMIN_PASSCODE && process.env.ADMIN_PASSCODE.trim().length > 0);
+    const ownerClaimed = Boolean(claimedOwnerCredential);
+    return res.json({
+      ok: true,
+      ownerEmail: OWNER_EMAIL,
+      envPasscodeConfigured,
+      ownerClaimed,
+      claimRequired: !envPasscodeConfigured && !ownerClaimed,
+    });
+  });
+
+  app.post('/api/portal/claim-owner', (req, res) => {
+    try {
+      const envPasscodeConfigured = Boolean(process.env.ADMIN_PASSCODE && process.env.ADMIN_PASSCODE.trim().length > 0);
+      if (envPasscodeConfigured) {
+        return res.status(409).json({
+          ok: false,
+          error: 'ADMIN_PASSCODE is configured in server environment variables. Sign in using that passcode.',
+        });
+      }
+      if (claimedOwnerCredential) {
+        return res.status(409).json({
+          ok: false,
+          error: 'Owner password has already been claimed on this server. Use Staff Login instead.',
+        });
+      }
+
+      const body = req.body || {};
+      const email = String(body.email || '').trim().toLowerCase();
+      const password = String(body.password || '');
+      const displayName = String(body.displayName || '4U Education Owner').trim();
+
+      if (email !== OWNER_EMAIL) {
+        return res.status(403).json({
+          ok: false,
+          error: `Only the designated owner email (${OWNER_EMAIL}) can claim first-run admin setup.`,
+        });
+      }
+      if (password.length < 6) {
+        return res.status(400).json({ ok: false, error: 'Owner password must be at least 6 characters.' });
+      }
+
+      const salt = crypto.randomBytes(16).toString('hex');
+      const passwordHash = hashPasswordScrypt(password, salt);
+      claimedOwnerCredential = { salt, passwordHash, displayName: displayName || '4U Education Owner' };
+
+      const user: VerifiedPortalUser = {
+        id: 'USR-OWNER-4U',
+        displayName: claimedOwnerCredential.displayName,
+        email: OWNER_EMAIL,
+        role: 'owner',
+        emailVerified: true,
+        provider: 'portal',
+      };
+      return res.status(201).json({ ok: true, token: signPortalToken(user), user });
+    } catch (err) {
+      console.error('Claim owner error:', err);
+      return res.status(500).json({ ok: false, error: 'Failed to initialize owner password.' });
+    }
+  });
+
+  app.post('/api/portal/staff/login', (req, res) => {
+    try {
+      const body = req.body || {};
+      const email = String(body.email || '').trim().toLowerCase();
+      const password = String(body.password || '');
+
+      if (!email || !password) {
+        return res.status(400).json({ ok: false, error: 'Staff email and password are required.' });
+      }
+
+      const envPasscode = (process.env.ADMIN_PASSCODE || '').trim();
+      if (email === OWNER_EMAIL) {
+        if (envPasscode) {
+          const passBuf = Buffer.from(password);
+          const expectedBuf = Buffer.from(envPasscode);
+          if (passBuf.length === expectedBuf.length && crypto.timingSafeEqual(passBuf, expectedBuf)) {
+            const user: VerifiedPortalUser = {
+              id: 'USR-OWNER-4U',
+              displayName: '4U Education Owner',
+              email: OWNER_EMAIL,
+              role: 'owner',
+              emailVerified: true,
+              provider: 'portal',
+            };
+            return res.json({ ok: true, token: signPortalToken(user), user });
+          }
+          return res.status(401).json({ ok: false, error: 'Invalid owner passcode.' });
+        }
+
+        if (claimedOwnerCredential) {
+          if (verifyPasswordScrypt(password, claimedOwnerCredential.salt, claimedOwnerCredential.passwordHash)) {
+            const user: VerifiedPortalUser = {
+              id: 'USR-OWNER-4U',
+              displayName: claimedOwnerCredential.displayName,
+              email: OWNER_EMAIL,
+              role: 'owner',
+              emailVerified: true,
+              provider: 'portal',
+            };
+            return res.json({ ok: true, token: signPortalToken(user), user });
+          }
+          return res.status(401).json({ ok: false, error: 'Invalid owner email or password.' });
+        }
+
+        return res.status(403).json({
+          ok: false,
+          claimRequired: true,
+          error: `Owner password is not set yet. Use "Set Owner Password for ${OWNER_EMAIL}" below to activate access right away.`,
+        });
+      }
+
+      const staffAccount = portalAccountStore.get(email);
+      if (staffAccount && (staffAccount.role === 'counselor' || staffAccount.role === 'owner')) {
+        if (!verifyPasswordScrypt(password, staffAccount.salt, staffAccount.passwordHash)) {
+          return res.status(401).json({ ok: false, error: 'Invalid staff email or password.' });
+        }
+        const user: VerifiedPortalUser = {
+          id: staffAccount.id,
+          displayName: staffAccount.displayName,
+          email: staffAccount.email,
+          whatsapp: staffAccount.whatsapp,
+          role: staffAccount.role,
+          emailVerified: true,
+          provider: 'portal',
+        };
+        return res.json({ ok: true, token: signPortalToken(user), user });
+      }
+
+      return res.status(401).json({
+        ok: false,
+        error: 'Staff account not found or invalid password. Ask the 4U Education Owner to create your staff login.',
+      });
+    } catch (err) {
+      console.error('Staff login error:', err);
+      return res.status(500).json({ ok: false, error: 'Staff login failed.' });
+    }
+  });
+
+  app.post('/api/portal/staff/users', async (req, res) => {
+    const actor = await verifyBearerUser(req.headers.authorization);
+    if (!actor || actor.role !== 'owner') {
+      return res.status(403).json({ ok: false, error: 'Only the Owner can provision counselor accounts.' });
+    }
+    const body = req.body || {};
+    const email = String(body.email || '').trim().toLowerCase();
+    const password = String(body.password || '');
+    const displayName = String(body.displayName || '').trim();
+    if (!email || !email.includes('@') || password.length < 6 || displayName.length < 2) {
+      return res.status(400).json({ ok: false, error: 'Valid name, email, and 6+ char password required.' });
+    }
+    if (email === OWNER_EMAIL) {
+      return res.status(400).json({ ok: false, error: 'Cannot overwrite owner account here.' });
+    }
+    const salt = crypto.randomBytes(16).toString('hex');
+    const passwordHash = hashPasswordScrypt(password, salt);
+    const id = `USR-CNS-${crypto.randomBytes(5).toString('hex')}`;
+    const account: PortalAccount = {
+      id,
+      displayName,
+      email,
+      role: 'counselor',
+      salt,
+      passwordHash,
+      createdAt: new Date().toISOString(),
+    };
+    portalAccountStore.set(email, account);
+    return res.status(201).json({
+      ok: true,
+      user: { id: account.id, displayName: account.displayName, email: account.email, role: account.role },
+    });
+  });
+
+  // Student Portal Auth (Email & Password login + registration for applicants)
+  app.post('/api/portal/student/signup', (req, res) => {
     try {
       const body = req.body || {};
       const email = String(body.email || '').trim().toLowerCase();
@@ -506,121 +781,84 @@ async function startServer() {
       if (fullName.length < 2) {
         return res.status(400).json({ ok: false, error: 'Full name is required.' });
       }
-      if (userAccountStore.has(email)) {
-        return res.status(409).json({
-          ok: false,
-          error: 'This email is already registered. Please switch to Login.',
-        });
+      if (email === OWNER_EMAIL || portalAccountStore.has(email)) {
+        return res.status(409).json({ ok: false, error: 'This email is already registered. Please switch to Login.' });
       }
 
       const salt = crypto.randomBytes(16).toString('hex');
       const passwordHash = hashPasswordScrypt(password, salt);
-      const role: 'student' | 'admin' = email === ADMIN_EMAIL ? 'admin' : 'student';
-      const id = `USR-${crypto.randomBytes(6).toString('hex')}`;
-
-      const account: StoredUserAccount = {
+      const id = `USR-STU-${crypto.randomBytes(6).toString('hex')}`;
+      const account: PortalAccount = {
         id,
         displayName: fullName,
         email,
         whatsapp: whatsapp || undefined,
-        role,
+        role: 'student',
         salt,
         passwordHash,
         createdAt: new Date().toISOString(),
       };
-      userAccountStore.set(email, account);
+      portalAccountStore.set(email, account);
 
-      const sessionUser: AuthSessionUser = {
+      const user: VerifiedPortalUser = {
         id: account.id,
         displayName: account.displayName,
         email: account.email,
         whatsapp: account.whatsapp,
-        role: account.role,
+        role: 'student',
         emailVerified: true,
-        provider: 'email',
+        provider: 'portal',
       };
-      const token = signAuthToken(sessionUser);
-      return res.status(201).json({ ok: true, token, user: sessionUser });
+      return res.status(201).json({ ok: true, token: signPortalToken(user), user });
     } catch (err) {
-      console.error('Signup error:', err);
-      return res.status(500).json({ ok: false, error: 'Signup failed. Please try again.' });
+      console.error('Student signup error:', err);
+      return res.status(500).json({ ok: false, error: 'Student signup failed.' });
     }
   });
 
-  app.post('/api/auth/login', (req, res) => {
+  app.post('/api/portal/student/login', (req, res) => {
     try {
       const body = req.body || {};
       const email = String(body.email || '').trim().toLowerCase();
       const password = String(body.password || '');
-
       if (!email || !password) {
         return res.status(400).json({ ok: false, error: 'Email and password are required.' });
       }
 
-      const account = userAccountStore.get(email);
-      if (account) {
-        if (!verifyPasswordScrypt(password, account.salt, account.passwordHash)) {
-          return res.status(401).json({ ok: false, error: 'Invalid email or password.' });
-        }
-        const sessionUser: AuthSessionUser = {
-          id: account.id,
-          displayName: account.displayName,
-          email: account.email,
-          whatsapp: account.whatsapp,
-          role: account.role,
-          emailVerified: true,
-          provider: 'email',
-        };
-        return res.json({ ok: true, token: signAuthToken(sessionUser), user: sessionUser });
+      const account = portalAccountStore.get(email);
+      if (!account || account.role !== 'student') {
+        return res.status(401).json({
+          ok: false,
+          error: 'No student account found with that email or incorrect password. Click "Student Sign Up" to register.',
+        });
+      }
+      if (!verifyPasswordScrypt(password, account.salt, account.passwordHash)) {
+        return res.status(401).json({ ok: false, error: 'Invalid student email or password.' });
       }
 
-      // Support env-configured ADMIN_PASSCODE for first login of official admin email
-      const adminPasscode = process.env.ADMIN_PASSCODE;
-      if (email === ADMIN_EMAIL && adminPasscode) {
-        const passBuf = Buffer.from(password);
-        const expectedBuf = Buffer.from(adminPasscode);
-        if (passBuf.length === expectedBuf.length && crypto.timingSafeEqual(passBuf, expectedBuf)) {
-          const sessionUser: AuthSessionUser = {
-            id: 'USR-ADMIN-4U',
-            displayName: '4U Education Counselor Admin',
-            email: ADMIN_EMAIL,
-            role: 'admin',
-            emailVerified: true,
-            provider: 'email',
-          };
-          return res.json({ ok: true, token: signAuthToken(sessionUser), user: sessionUser });
-        }
-      }
-
-      return res.status(401).json({
-        ok: false,
-        error: 'No account found with that email or wrong password. Click "Sign Up" to create your free account in 5 seconds.',
-      });
+      const user: VerifiedPortalUser = {
+        id: account.id,
+        displayName: account.displayName,
+        email: account.email,
+        whatsapp: account.whatsapp,
+        role: 'student',
+        emailVerified: true,
+        provider: 'portal',
+      };
+      return res.json({ ok: true, token: signPortalToken(user), user });
     } catch (err) {
-      console.error('Login error:', err);
-      return res.status(500).json({ ok: false, error: 'Login failed.' });
+      console.error('Student login error:', err);
+      return res.status(500).json({ ok: false, error: 'Student login failed.' });
     }
   });
 
-  app.get('/api/auth/me', (req, res) => {
-    const user = verifyAuthToken(req.headers.authorization);
-    if (!user) {
-      return res.status(401).json({ ok: false, error: 'Session expired or invalid.' });
-    }
-    return res.json({ ok: true, user });
-  });
-
-  app.post('/api/auth/logout', (_req, res) => {
-    return res.json({ ok: true });
-  });
-
-  app.get('/api/auth/leads', (req, res) => {
-    const user = verifyAuthToken(req.headers.authorization);
+  app.get('/api/portal/student/leads', async (req, res) => {
+    const user = await verifyBearerUser(req.headers.authorization);
     if (!user) {
       return res.status(401).json({ ok: false, error: 'Unauthorized.' });
     }
     const visibleLeads =
-      user.role === 'admin'
+      user.role === 'owner' || user.role === 'counselor'
         ? leadStore
         : leadStore.filter(
             (l) =>
@@ -641,9 +879,9 @@ async function startServer() {
   });
 
   // Webhook / Form Lead Ingestion API
-  app.post('/api/v1/leads/ingest', (req, res) => {
+  app.post('/api/v1/leads/ingest', async (req, res) => {
     try {
-      const authedUser = verifyAuthToken(req.headers.authorization);
+      const authedUser = await verifyBearerUser(req.headers.authorization);
       const body = req.body || {};
       const fullName = String(body.full_name || body.fullName || '').trim();
       const rawPhone = String(body.whatsapp || body.phone || '').trim();
@@ -1004,7 +1242,7 @@ async function startServer() {
       });
 
       const partnerNames = UNIVERSITIES.map((u) => `${u.name} (${u.city}, from $${u.tuitionMinUsd}/yr)`).join('; ');
-      const systemInstruction = `You are the 4U Education AI Admissions Assistant for Bangladeshi and international students applying ONLY to our 19 official Malaysian partner universities: ${partnerNames}.
+      const systemInstruction = `You are the 4U Education AI Admissions Assistant for Bangladeshi and international students applying across our 147 official partner universities (including our 19 featured Malaysian partner campuses: ${partnerNames}).
 - Detect whether the student wrote in Bengali (Bangla) or if active UI language is 'bn'. Reply warmly in natural Bengali (বাংলা) when they write in Bangla or when language is 'bn'; otherwise reply in crisp, helpful English.
 - Support Bangladesh SSC/HSC GPA (scale 5.0) and Bachelor/Master/PhD CGPA (scale 4.0), IELTS or MOI Certificate, annual tuition budgets in USD ($2,600 to $20,000+), and Counseling Modes ('Khulna Office Visit' or 'Online WhatsApp Consultation').
 - Highlight real programs from 4ueducation.com/programs (such as Lincoln DBA/PhD/MD/DDS/MSc, MAHSA DDS/DBA/Public Health/IT, ALFA DBA/WBL Diplomas, MSU MBA/CS, APU AI/Cybersecurity, UNITAR, UNIMY, UNITEN, City U, UCMI, Kings UCM, Swinburne Sarawak, UoC, Nilai).
