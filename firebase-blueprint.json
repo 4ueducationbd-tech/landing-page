@@ -2,7 +2,7 @@
   "entities": {
     "UserProfile": {
       "title": "UserProfile",
-      "description": "Staff CRM user profile (owner or counselor; extensible to student later) stored under private /users/{userId}. Server-only access via firebase-admin.",
+      "description": "4U Education user profile (owner, counselor, or student) stored under /users/{userId}. Accessed via Firebase Client SDK with strict RBAC Firestore security rules.",
       "type": "object",
       "properties": {
         "uid": {
@@ -48,7 +48,7 @@
     },
     "LeadRecord": {
       "title": "LeadRecord",
-      "description": "Student admissions eligibility & 7-stage CRM lead record stored under private /leads/{leadId}. Server-only access via firebase-admin.",
+      "description": "Student admissions eligibility & 7-stage CRM lead record stored under /leads/{leadId}. Preserves all 7 stages and 4 statuses.",
       "type": "object",
       "properties": {
         "id": {
@@ -56,10 +56,18 @@
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
         },
+        "tenant_id": {
+          "type": "string",
+          "maxLength": 64
+        },
         "ownerUid": {
           "type": "string",
           "maxLength": 128,
           "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "owner_email": {
+          "type": "string",
+          "maxLength": 150
         },
         "full_name": {
           "type": "string",
@@ -161,6 +169,14 @@
           "type": "string",
           "enum": ["en", "bn"]
         },
+        "utm_source": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "utm_campaign": {
+          "type": "string",
+          "maxLength": 120
+        },
         "source": {
           "type": "string",
           "maxLength": 60
@@ -169,15 +185,11 @@
           "type": "string",
           "maxLength": 160
         },
-        "campaign": {
-          "type": "string",
-          "maxLength": 120
-        },
-        "utm": {
-          "type": "object"
-        },
         "score": {
           "type": "number"
+        },
+        "score_breakdown": {
+          "type": "object"
         },
         "temperature": {
           "type": "string",
@@ -210,9 +222,13 @@
           "type": "string",
           "maxLength": 128
         },
+        "assignedToName": {
+          "type": "string",
+          "maxLength": 100
+        },
         "nextFollowUpAt": {
           "type": "string",
-          "format": "date-time"
+          "maxLength": 40
         },
         "notes": {
           "type": "string",
@@ -229,17 +245,18 @@
           "type": "string",
           "maxLength": 128
         },
-        "createdAt": {
+        "created_at": {
           "type": "string",
           "format": "date-time"
         },
-        "updatedAt": {
+        "updated_at": {
           "type": "string",
           "format": "date-time"
         }
       },
       "required": [
         "id",
+        "ownerUid",
         "full_name",
         "whatsapp",
         "target_country",
@@ -258,44 +275,65 @@
         "lead_stage",
         "lead_status",
         "recommended_universities",
-        "createdAt",
-        "updatedAt"
+        "assignedTo",
+        "created_at",
+        "updated_at"
       ]
     },
     "LeadActivity": {
       "title": "LeadActivity",
-      "description": "CRM counselor interaction log (call, whatsapp, note, stage_change, assignment) stored under private /leadActivities/{activityId}. Server-only.",
+      "description": "Immutable CRM counselor interaction log (call, whatsapp, note, stage_change, assignment) stored under /leads/{leadId}/activities/{activityId}.",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "maxLength": 128 },
-        "leadId": { "type": "string", "maxLength": 128 },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "leadId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "type": { "type": "string", "enum": ["call", "whatsapp", "note", "stage_change", "assignment"] },
-        "text": { "type": "string", "maxLength": 2000 },
-        "byUid": { "type": "string", "maxLength": 128 },
+        "text": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "byUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "byName": { "type": "string", "maxLength": 100 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "leadId", "type", "text", "byUid", "createdAt"]
     },
-    "AuditLog": {
-      "title": "AuditLog",
-      "description": "Immutable security audit log for deletes, exports, role changes, and sheet imports under private /auditLogs/{logId}. Server-only.",
+    "WhatsAppMessageRecord": {
+      "title": "WhatsAppMessageRecord",
+      "description": "Multi-counselor WhatsApp conversation log stored under /whatsapp_messages/{messageId}.",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "maxLength": 128 },
-        "action": { "type": "string", "maxLength": 80 },
-        "byUid": { "type": "string", "maxLength": 128 },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "leadId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "phone": { "type": "string", "minLength": 8, "maxLength": 25 },
+        "sender": { "type": "string", "enum": ["student", "counselor"] },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "counselorUid": { "type": "string", "maxLength": 128 },
+        "counselorName": { "type": "string", "maxLength": 100 },
+        "byUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "deliveryStatus": { "type": "string", "enum": ["received", "sent", "delivered", "simulated"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "leadId", "phone", "sender", "body", "counselorUid", "byUid", "deliveryStatus", "timestamp"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable security audit trail for exports, imports, deletes, and role updates under /auditLogs/{logId}.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "byUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "byEmail": { "type": "string", "maxLength": 150 },
         "targetId": { "type": "string", "maxLength": 128 },
-        "details": { "type": "object" },
+        "summary": { "type": "string", "maxLength": 500 },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "action", "byUid", "targetId", "createdAt"]
     },
     "SettingsDoc": {
       "title": "SettingsDoc",
-      "description": "CRM configuration, sheet sync cursors, and maintained counter aggregates under private /settings/{settingId}. Server-only.",
+      "description": "CRM configuration & sheet sync preferences under /settings/{settingId}.",
       "type": "object",
       "properties": {
-        "id": { "type": "string", "maxLength": 128 },
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "updatedBy": { "type": "string", "maxLength": 128 },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -303,7 +341,7 @@
     },
     "AdminRole": {
       "title": "AdminRole",
-      "description": "Legacy/backup staff allowlist document keyed by UID under private /admins/{userId}. Server-only.",
+      "description": "Admin allowlist marker keyed by UID under /admins/{userId}.",
       "type": "object",
       "properties": {
         "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -313,7 +351,7 @@
     },
     "PublicCatalogItem": {
       "title": "PublicCatalogItem",
-      "description": "Public read-only catalog item for universities, programs, blog posts, and faqs. Client readable, server-only writable.",
+      "description": "Public read-only catalog item for universities, programs, blog posts, and faqs.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128 },
@@ -326,43 +364,47 @@
   "firestore": {
     "/universities/{universityId}": {
       "schema": { "$ref": "#/entities/PublicCatalogItem" },
-      "description": "PUBLIC zone: Partner university profiles (client read-only; no client writes)."
+      "description": "PUBLIC zone: Partner university profiles (client read-only)."
     },
     "/programs/{programId}": {
       "schema": { "$ref": "#/entities/PublicCatalogItem" },
-      "description": "PUBLIC zone: Malaysian university degree programs (client read-only; no client writes)."
+      "description": "PUBLIC zone: Malaysian university degree programs (client read-only)."
     },
     "/blog/{postId}": {
       "schema": { "$ref": "#/entities/PublicCatalogItem" },
-      "description": "PUBLIC zone: Admissions guides and blog articles (client read-only; no client writes)."
+      "description": "PUBLIC zone: Admissions guides and blog articles (client read-only)."
     },
     "/faqs/{faqId}": {
       "schema": { "$ref": "#/entities/PublicCatalogItem" },
-      "description": "PUBLIC zone: Frequently asked questions (client read-only; no client writes)."
+      "description": "PUBLIC zone: Frequently asked questions (client read-only)."
     },
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/UserProfile" },
-      "description": "PRIVATE zone: Staff CRM accounts (owner/counselor). Zero client access; managed exclusively by Express firebase-admin."
+      "description": "RBAC user profiles (owner, counselor, student). Strict PII isolation: own profile or Owner."
     },
     "/admins/{userId}": {
       "schema": { "$ref": "#/entities/AdminRole" },
-      "description": "PRIVATE zone: Legacy/backup admin role markers. Zero client access; managed exclusively by Express firebase-admin."
+      "description": "Owner-managed admin allowlist markers."
     },
     "/leads/{leadId}": {
       "schema": { "$ref": "#/entities/LeadRecord" },
-      "description": "PRIVATE zone: Student leads & 7-stage pipeline records. Zero client access; managed exclusively by Express firebase-admin."
+      "description": "Student admissions leads & 7-stage pipeline records. Owner sees all; Counselors see assigned/unassigned; Students see only their own."
     },
-    "/leadActivities/{activityId}": {
+    "/leads/{leadId}/activities/{activityId}": {
       "schema": { "$ref": "#/entities/LeadActivity" },
-      "description": "PRIVATE zone: Counselor activity & follow-up logs. Zero client access; managed exclusively by Express firebase-admin."
+      "description": "Immutable counselor activity timeline linked to parent lead via Master Gate."
+    },
+    "/whatsapp_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/WhatsAppMessageRecord" },
+      "description": "Immutable multi-counselor WhatsApp chat messages visible to Owner and assigned/shared Counselors."
     },
     "/settings/{settingId}": {
       "schema": { "$ref": "#/entities/SettingsDoc" },
-      "description": "PRIVATE zone: CRM settings & maintained dashboard aggregates. Zero client access; managed exclusively by Express firebase-admin."
+      "description": "Owner-writable CRM configuration settings."
     },
     "/auditLogs/{logId}": {
       "schema": { "$ref": "#/entities/AuditLog" },
-      "description": "PRIVATE zone: Immutable audit trail for exports, deletes, imports, and role updates. Zero client access; managed exclusively by Express firebase-admin."
+      "description": "Immutable Owner-readable audit trail."
     }
   }
 }

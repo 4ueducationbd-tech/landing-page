@@ -8,57 +8,399 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // ZONE 1: PUBLIC COLLECTIONS (Client may read; client may NEVER write)
+    // GLOBAL HARDENED PRIMITIVES
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner() {
+      return isVerifiedUser() && (
+        request.auth.token.email == '4ueducationbd@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isCounselor() {
+      return isVerifiedUser() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'counselor' &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true;
+    }
+
+    function isStaff() {
+      return isOwner() || isCounselor();
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidLeadStage(val) {
+      return val in [
+        'New Application',
+        'File Submitted',
+        'LOE Released / Offer Letter',
+        'Visa Submission',
+        'SEV (Single Entry Visa) Submission',
+        'Flight Booking',
+        'Fly to MY'
+      ];
+    }
+
+    function isValidLeadStatus(val) {
+      return val in ['Ongoing process', 'Fly', 'Lost', 'Need Followup'];
+    }
+
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['uid', 'role']) &&
+        data.keys().hasOnly(['uid', 'role']) &&
+        isValidId(data.uid) &&
+        data.role in ['owner', 'counselor'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'active', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'active', 'whatsapp', 'preferredLanguage', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+        data.role in ['owner', 'counselor', 'student'] &&
+        data.active is bool &&
+        isValidOptionalString(data, 'whatsapp', 25) &&
+        (!('preferredLanguage' in data) || data.preferredLanguage in ['en', 'bn']) &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
+        data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40;
+    }
+
+    function isValidLeadRecord(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'full_name', 'whatsapp', 'target_country',
+          'degree_level', 'gpa', 'gpa_scale', 'english_status', 'budget_usd',
+          'target_intake', 'preferred_field', 'counseling_mode', 'preferred_language',
+          'source', 'score', 'temperature', 'lead_stage', 'lead_status',
+          'recommended_universities', 'assignedTo', 'created_at', 'updated_at'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'tenant_id', 'ownerUid', 'owner_email', 'full_name', 'whatsapp',
+          'alt_phone', 'email', 'nationality', 'passport_no', 'address', 'city',
+          'district', 'contact_method', 'target_country', 'degree_level',
+          'highest_qualification', 'fields_of_study', 'gpa', 'gpa_scale',
+          'english_status', 'budget_usd', 'target_intake', 'intake_months',
+          'intake_year', 'study_gap', 'preferred_field', 'counseling_mode',
+          'preferred_language', 'utm_source', 'utm_campaign', 'source',
+          'source_detail', 'score', 'score_breakdown', 'temperature',
+          'lead_stage', 'lead_status', 'lost_reason', 'recommended_universities',
+          'assignedTo', 'assignedToName', 'nextFollowUpAt', 'notes', 'aiSummary',
+          'extra', 'created_by', 'created_at', 'updated_at'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerUid) &&
+        isValidOptionalString(data, 'tenant_id', 64) &&
+        isValidOptionalString(data, 'owner_email', 150) &&
+        data.full_name is string && data.full_name.size() >= 1 && data.full_name.size() <= 100 &&
+        data.whatsapp is string && data.whatsapp.size() >= 8 && data.whatsapp.size() <= 25 &&
+        isValidOptionalString(data, 'alt_phone', 25) &&
+        isValidOptionalString(data, 'email', 150) &&
+        isValidOptionalString(data, 'nationality', 80) &&
+        isValidOptionalString(data, 'passport_no', 40) &&
+        isValidOptionalString(data, 'address', 300) &&
+        isValidOptionalString(data, 'city', 80) &&
+        isValidOptionalString(data, 'district', 80) &&
+        isValidOptionalString(data, 'contact_method', 60) &&
+        data.target_country == 'Malaysia' &&
+        data.degree_level in ['Foundation', 'Diploma', 'Bachelor', 'Master', 'PhD'] &&
+        isValidOptionalString(data, 'highest_qualification', 100) &&
+        isValidOptionalString(data, 'fields_of_study', 120) &&
+        data.gpa is number && data.gpa >= 0 && data.gpa <= 5.0 &&
+        data.gpa_scale in ['5.0', '4.0'] &&
+        data.english_status is string && data.english_status.size() >= 1 && data.english_status.size() <= 60 &&
+        data.budget_usd is number && data.budget_usd >= 0 && data.budget_usd <= 200000 &&
+        data.target_intake is string && data.target_intake.size() >= 1 && data.target_intake.size() <= 40 &&
+        isValidOptionalString(data, 'intake_months', 60) &&
+        isValidOptionalString(data, 'intake_year', 10) &&
+        isValidOptionalString(data, 'study_gap', 60) &&
+        data.preferred_field is string && data.preferred_field.size() >= 1 && data.preferred_field.size() <= 80 &&
+        data.counseling_mode in ['Khulna Office Visit', 'Online WhatsApp Consultation'] &&
+        data.preferred_language in ['en', 'bn'] &&
+        isValidOptionalString(data, 'utm_source', 80) &&
+        isValidOptionalString(data, 'utm_campaign', 120) &&
+        data.source is string && data.source.size() >= 1 && data.source.size() <= 60 &&
+        isValidOptionalString(data, 'source_detail', 160) &&
+        data.score is number && data.score >= 0 && data.score <= 100 &&
+        (!('score_breakdown' in data) || data.score_breakdown is map) &&
+        data.temperature in ['Hot', 'Warm', 'Cold'] &&
+        isValidLeadStage(data.lead_stage) &&
+        isValidLeadStatus(data.lead_status) &&
+        isValidOptionalString(data, 'lost_reason', 250) &&
+        data.recommended_universities is list &&
+        data.recommended_universities.size() <= 10 &&
+        (data.recommended_universities.size() == 0 || data.recommended_universities[0] is string) &&
+        data.assignedTo is string && data.assignedTo.size() >= 1 && data.assignedTo.size() <= 128 &&
+        isValidOptionalString(data, 'assignedToName', 100) &&
+        isValidOptionalString(data, 'nextFollowUpAt', 40) &&
+        isValidOptionalString(data, 'notes', 2000) &&
+        isValidOptionalString(data, 'aiSummary', 2000) &&
+        (!('extra' in data) || data.extra is map) &&
+        isValidOptionalString(data, 'created_by', 128) &&
+        data.created_at is string && data.created_at.size() >= 10 && data.created_at.size() <= 40 &&
+        data.updated_at is string && data.updated_at.size() >= 10 && data.updated_at.size() <= 40;
+    }
+
+    function isValidLeadActivity(data) {
+      return data.keys().hasAll(['id', 'leadId', 'type', 'text', 'byUid', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'leadId', 'type', 'text', 'byUid', 'byName', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.leadId) &&
+        data.type in ['call', 'whatsapp', 'note', 'stage_change', 'assignment'] &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 2000 &&
+        isValidId(data.byUid) &&
+        data.byUid == request.auth.uid &&
+        isValidOptionalString(data, 'byName', 100) &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
+    }
+
+    function isValidWhatsAppMessage(data) {
+      return data.keys().hasAll(['id', 'leadId', 'phone', 'sender', 'body', 'counselorUid', 'byUid', 'deliveryStatus', 'timestamp']) &&
+        data.keys().hasOnly(['id', 'leadId', 'phone', 'sender', 'body', 'counselorUid', 'counselorName', 'byUid', 'deliveryStatus', 'timestamp']) &&
+        isValidId(data.id) &&
+        isValidId(data.leadId) &&
+        data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 25 &&
+        data.sender in ['student', 'counselor'] &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 2000 &&
+        data.counselorUid is string && data.counselorUid.size() >= 1 && data.counselorUid.size() <= 128 &&
+        isValidOptionalString(data, 'counselorName', 100) &&
+        isValidId(data.byUid) &&
+        data.byUid == request.auth.uid &&
+        data.deliveryStatus in ['received', 'sent', 'delivered', 'simulated'] &&
+        data.timestamp is string && data.timestamp.size() >= 10 && data.timestamp.size() <= 40;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['id', 'action', 'byUid', 'targetId', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'action', 'byUid', 'byEmail', 'targetId', 'summary', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+        isValidId(data.byUid) &&
+        data.byUid == request.auth.uid &&
+        isValidOptionalString(data, 'byEmail', 150) &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+        isValidOptionalString(data, 'summary', 500) &&
+        data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40;
+    }
+
+    function isValidSettingsDoc(data) {
+      return data.keys().hasAll(['id', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'updatedBy', 'updatedAt', 'sheetWebhookUrl', 'defaultOffice']) &&
+        isValidId(data.id) &&
+        isValidOptionalString(data, 'updatedBy', 128) &&
+        isValidOptionalString(data, 'sheetWebhookUrl', 300) &&
+        isValidOptionalString(data, 'defaultOffice', 80) &&
+        data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40;
+    }
+
+    // =========================================================================
+    // CONNECTION HEALTH CHECK (Read-only single doc for startup verification)
+    // =========================================================================
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    // =========================================================================
+    // ZONE 1: PUBLIC CATALOG COLLECTIONS (Read-only for clients)
     // =========================================================================
     match /universities/{universityId} {
-      allow read: if true;
-      allow write: if false;
+      allow get, list: if true;
+      allow create, update, delete: if false;
     }
 
     match /programs/{programId} {
-      allow read: if true;
-      allow write: if false;
+      allow get, list: if true;
+      allow create, update, delete: if false;
     }
 
     match /blog/{postId} {
-      allow read: if true;
-      allow write: if false;
+      allow get, list: if true;
+      allow create, update, delete: if false;
     }
 
     match /faqs/{faqId} {
-      allow read: if true;
-      allow write: if false;
+      allow get, list: if true;
+      allow create, update, delete: if false;
     }
 
     // =========================================================================
-    // ZONE 2: PRIVATE CRM COLLECTIONS (Zero client access; Admin SDK only)
+    // ZONE 2: PRIVATE CRM & RBAC COLLECTIONS (Strict Free Starter Tier Rules)
     // =========================================================================
-    match /leads/{leadId} {
-      allow read, write: if false;
-
-      match /activities/{activityId} {
-        allow read, write: if false;
-      }
-    }
-
-    match /leadActivities/{activityId} {
-      allow read, write: if false;
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isVerifiedUser() && (request.auth.uid == userId || isOwner());
+      allow list: if isOwner();
+      allow create, update: if isValidId(userId) && isVerifiedUser() && isValidAdminRole(incoming()) && isOwner();
+      allow delete: if isValidId(userId) && isOwner();
     }
 
     match /users/{userId} {
-      allow read, write: if false;
+      allow get: if isValidId(userId) && isVerifiedUser() && (request.auth.uid == userId || isOwner());
+      allow list: if isOwner();
+      allow create: if isValidId(userId) && isVerifiedUser() && isValidUserProfile(incoming()) && (
+        (
+          request.auth.uid == userId &&
+          incoming().uid == request.auth.uid &&
+          incoming().role == 'student' &&
+          incoming().active == true
+        ) || isOwner()
+      );
+      allow update: if isValidId(userId) && isVerifiedUser() && isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt && (
+          isOwner() || (
+            request.auth.uid == userId &&
+            incoming().role == existing().role &&
+            incoming().active == existing().active &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'whatsapp', 'preferredLanguage', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isOwner();
     }
 
-    match /admins/{userId} {
-      allow read, write: if false;
+    match /leads/{leadId} {
+      allow get: if isValidId(leadId) && isVerifiedUser() && (
+        isOwner() ||
+        existing().ownerUid == request.auth.uid ||
+        (isCounselor() && (existing().assignedTo == request.auth.uid || existing().assignedTo == 'unassigned'))
+      );
+
+      allow list: if isVerifiedUser() && (
+        isOwner() ||
+        resource.data.ownerUid == request.auth.uid ||
+        (isCounselor() && (resource.data.assignedTo == request.auth.uid || resource.data.assignedTo == 'unassigned'))
+      );
+
+      allow create: if isValidId(leadId) && isVerifiedUser() && isValidLeadRecord(incoming()) &&
+        incoming().id == leadId && (
+          isOwner() ||
+          (isCounselor() && (incoming().assignedTo == request.auth.uid || incoming().assignedTo == 'unassigned')) ||
+          (
+            incoming().ownerUid == request.auth.uid &&
+            incoming().lead_stage == 'New Application' &&
+            incoming().lead_status == 'Ongoing process' &&
+            incoming().assignedTo == 'unassigned'
+          )
+        );
+
+      allow update: if isValidId(leadId) && isVerifiedUser() && isValidLeadRecord(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().created_at == existing().created_at && (
+          isOwner() || (
+            isCounselor() &&
+            existing().lead_status != 'Fly' &&
+            (existing().assignedTo == request.auth.uid || existing().assignedTo == 'unassigned') &&
+            (incoming().assignedTo == request.auth.uid || incoming().assignedTo == 'unassigned') &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'lead_stage', 'lead_status', 'lost_reason', 'assignedTo', 'assignedToName',
+              'nextFollowUpAt', 'notes', 'nationality', 'passport_no', 'alt_phone',
+              'address', 'city', 'district', 'contact_method', 'highest_qualification',
+              'fields_of_study', 'intake_months', 'intake_year', 'study_gap', 'updated_at'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(leadId) && isOwner();
+
+      // Pillar 1: Master Gate subcollection tied synchronously to parent lead
+      match /activities/{activityId} {
+        allow get: if isValidId(leadId) && isValidId(activityId) && isVerifiedUser() &&
+          exists(/databases/$(database)/documents/leads/$(leadId)) && (
+            isOwner() ||
+            get(/databases/$(database)/documents/leads/$(leadId)).data.ownerUid == request.auth.uid ||
+            (
+              isCounselor() && (
+                get(/databases/$(database)/documents/leads/$(leadId)).data.assignedTo == request.auth.uid ||
+                get(/databases/$(database)/documents/leads/$(leadId)).data.assignedTo == 'unassigned'
+              )
+            )
+          );
+
+        allow list: if isValidId(leadId) && isVerifiedUser() &&
+          exists(/databases/$(database)/documents/leads/$(leadId)) && (
+            isOwner() ||
+            get(/databases/$(database)/documents/leads/$(leadId)).data.ownerUid == request.auth.uid ||
+            (
+              isCounselor() && (
+                get(/databases/$(database)/documents/leads/$(leadId)).data.assignedTo == request.auth.uid ||
+                get(/databases/$(database)/documents/leads/$(leadId)).data.assignedTo == 'unassigned'
+              )
+            )
+          );
+
+        allow create: if isValidId(leadId) && isValidId(activityId) && isVerifiedUser() &&
+          isValidLeadActivity(incoming()) &&
+          incoming().id == activityId &&
+          incoming().leadId == leadId &&
+          exists(/databases/$(database)/documents/leads/$(leadId)) && (
+            isOwner() || (
+              isCounselor() && (
+                get(/databases/$(database)/documents/leads/$(leadId)).data.assignedTo == request.auth.uid ||
+                get(/databases/$(database)/documents/leads/$(leadId)).data.assignedTo == 'unassigned'
+              )
+            )
+          );
+
+        allow update: if false;
+        allow delete: if isValidId(leadId) && isValidId(activityId) && isOwner();
+      }
+    }
+
+    match /whatsapp_messages/{messageId} {
+      allow get: if isValidId(messageId) && isVerifiedUser() && (
+        isOwner() ||
+        (isCounselor() && (existing().counselorUid == request.auth.uid || existing().counselorUid == 'shared'))
+      );
+
+      allow list: if isVerifiedUser() && (
+        isOwner() ||
+        (isCounselor() && (resource.data.counselorUid == request.auth.uid || resource.data.counselorUid == 'shared'))
+      );
+
+      allow create: if isValidId(messageId) && isVerifiedUser() &&
+        isValidWhatsAppMessage(incoming()) &&
+        incoming().id == messageId &&
+        exists(/databases/$(database)/documents/leads/$(incoming().leadId)) &&
+        isStaff();
+
+      allow update, delete: if false;
     }
 
     match /settings/{settingId} {
-      allow read, write: if false;
+      allow get: if isValidId(settingId) && isStaff();
+      allow list: if isOwner();
+      allow create, update: if isValidId(settingId) && isVerifiedUser() && isValidSettingsDoc(incoming()) && isOwner();
+      allow delete: if false;
     }
 
     match /auditLogs/{logId} {
-      allow read, write: if false;
+      allow get, list: if isOwner();
+      allow create: if isValidId(logId) && isVerifiedUser() && isValidAuditLog(incoming()) &&
+        incoming().id == logId && isStaff();
+      allow update, delete: if false;
     }
   }
 }

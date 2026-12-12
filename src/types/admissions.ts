@@ -91,6 +91,7 @@ export interface AuthSessionUser {
 export interface LeadRecord {
   id: string;
   tenant_id: string;
+  ownerUid?: string;
   owner_email?: string;
   full_name: string;
   whatsapp: string;
@@ -131,6 +132,7 @@ export interface LeadRecord {
   lost_reason?: string;
   recommended_universities: string[];
   assignedTo?: string;
+  assignedToName?: string;
   nextFollowUpAt?: string;
   notes?: string;
   aiSummary?: string;
@@ -138,6 +140,28 @@ export interface LeadRecord {
   created_by?: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface UserProfileRecord {
+  uid: string;
+  displayName: string;
+  email: string;
+  role: UserRole;
+  active: boolean;
+  whatsapp?: string;
+  preferredLanguage?: Language;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuditLogRecord {
+  id: string;
+  action: string;
+  byUid: string;
+  byEmail?: string;
+  targetId: string;
+  summary?: string;
+  createdAt: string;
 }
 
 export type LeadActivityType = 'call' | 'whatsapp' | 'note' | 'stage_change' | 'assignment';
@@ -148,6 +172,7 @@ export interface LeadActivity {
   type: LeadActivityType;
   text: string;
   byUid: string;
+  byName?: string;
   createdAt: string;
 }
 
@@ -170,6 +195,9 @@ export interface WhatsAppMessage {
   phone: string;
   sender: 'student' | 'counselor';
   body: string;
+  counselorUid?: string;
+  counselorName?: string;
+  byUid?: string;
   timestamp: string;
   deliveryStatus: 'received' | 'sent' | 'delivered' | 'simulated';
 }

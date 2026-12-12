@@ -39,13 +39,19 @@ import { EligibilityForm } from './components/EligibilityForm';
 import { AiAssistantWidget } from './components/AiAssistantWidget';
 import { BackendAndPipelineModal } from './components/BackendAndPipelineModal';
 import { AuthModal } from './components/AuthModal';
+import { CrmWorkspace } from './components/CrmWorkspace';
 import { SpotlightCard } from './components/SpotlightCard';
 import { InteractiveToolsSection } from './components/InteractiveToolsSection';
 import {
   auth,
   getFreshIdToken,
   getUserRoleFromClaims,
+  isStaffRole,
 } from './lib/firebase';
+import {
+  saveLeadToFirestore,
+  subscribeLeadsForUser,
+} from './lib/crmStore';
 import type {
   AuthSessionUser,
   DegreeLevel,
@@ -127,6 +133,9 @@ export default function App() {
   const [userRole, setUserRole] = useState<UserRole | null>(null);
   const [authToken, setAuthToken] = useState<string | null>(null);
   const [studentLeads, setStudentLeads] = useState<LeadRecord[]>([]);
+  const [firestoreLeads, setFirestoreLeads] = useState<LeadRecord[]>([]);
+  const [firestoreLive, setFirestoreLive] = useState(false);
+  const [crmOpen, setCrmOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [showAllUniversities, setShowAllUniversities] = useState(false);
   const [partnerSearch, setPartnerSearch] = useState('');
@@ -396,6 +405,7 @@ export default function App() {
 
   const isAuthed = Boolean(portalUser || currentUser);
   const activeRole = portalUser?.role ?? userRole ?? (currentUser ? 'student' : null);
+  const isStaff = isStaffRole(activeRole);
   const authedDisplayName =
     portalUser?.displayName ||
     currentUser?.displayName ||
@@ -404,11 +414,48 @@ export default function App() {
     'PORTAL';
   const authedFirstName = authedDisplayName.split(' ')[0].toUpperCase();
 
+  // Live Firestore Subscription (Free Starter Tier Client SDK + RBAC Security Rules)
+  useEffect(() => {
+    if (!authReady || !currentUser || !currentUser.emailVerified || !activeRole) {
+      setFirestoreLive(false);
+      setFirestoreLeads([]);
+      return;
+    }
+
+    setFirestoreLive(true);
+    const unsub = subscribeLeadsForUser(
+      currentUser,
+      activeRole,
+      (rows) => {
+        if (isStaffRole(activeRole)) {
+          setFirestoreLeads(rows);
+        } else {
+          setStudentLeads(rows);
+        }
+      },
+      () => {
+        setFirestoreLive(false);
+      }
+    );
+    return () => unsub();
+  }, [authReady, currentUser, activeRole]);
+
   const handleLeadIngested = (lead: LeadRecord, sheetRow: Record<string, unknown>) => {
     setLeads((prev) => {
       const exists = prev.some((l) => l.id === lead.id);
       return exists ? prev.map((l) => (l.id === lead.id ? lead : l)) : [lead, ...prev];
     });
+    if (currentUser && currentUser.emailVerified) {
+      void saveLeadToFirestore(
+        {
+          ...lead,
+          ownerUid: currentUser.uid,
+          owner_email: currentUser.email || lead.owner_email,
+          assignedTo: 'unassigned',
+        },
+        currentUser
+      ).catch((err) => console.warn('Firestore lead sync warning:', err));
+    }
     if (isAuthed) {
       setStudentLeads((prev) => {
         const exists = prev.some((l) => l.id === lead.id);
@@ -420,7 +467,7 @@ export default function App() {
     showToast(
       language === 'bn'
         ? `${lead.full_name} — আপনার প্রোফাইল "New Application" পাইপলাইনে সেভ হয়েছে (${lead.score}/100)`
-        : `Lead synced to New Application pipeline & Google Sheets preview (${lead.score}/100)`
+        : `Lead synced to New Application pipeline & Firestore (${lead.score}/100)`
     );
   };
 
@@ -489,6 +536,78 @@ export default function App() {
       setHeroVideoPaused(true);
     }
   };
+
+  if (crmOpen && isStaff && activeRole) {
+    return (
+      <>
+        <CrmWorkspace
+          firebaseUser={currentUser}
+          userRole={activeRole}
+          displayName={authedDisplayName}
+          email={portalUser?.email || currentUser?.email || ''}
+          leads={firestoreLive ? firestoreLeads : leads}
+          firestoreConnected={firestoreLive}
+          onFallbackUpdateLead={handleUpdateLeadPipeline}
+          onOpenAuthModal={() => setAuthModalOpen(true)}
+          onExitCrm={() => setCrmOpen(false)}
+          onNotify={showToast}
+        />
+        {authModalOpen && (
+          <AuthModal
+            language={language}
+            firebaseUser={currentUser}
+            portalUser={portalUser}
+            userRole={activeRole}
+            authToken={authToken}
+            studentLeads={studentLeads}
+            onClose={() => setAuthModalOpen(false)}
+            onFirebaseAuthSuccess={async (user, msg) => {
+              setPortalUser(null);
+              setCurrentUser(user);
+              const [token, role] = await Promise.all([
+                getFreshIdToken(user),
+                getUserRoleFromClaims(user),
+              ]);
+              setAuthToken(token);
+              setUserRole(role ?? 'student');
+              showToast(msg);
+            }}
+            onPortalAuthSuccess={async (user, token, msg) => {
+              setCurrentUser(null);
+              setPortalUser(user);
+              setAuthToken(token);
+              setUserRole(user.role);
+              await fetchStudentLeads(token);
+              showToast(msg);
+            }}
+            onSignOutAll={() => {
+              setPortalUser(null);
+              setAuthToken(null);
+              setUserRole(null);
+              setCurrentUser(null);
+              setStudentLeads([]);
+              setCrmOpen(false);
+              showToast(isBn ? 'লগআউট সম্পন্ন হয়েছে।' : 'Signed out successfully.');
+            }}
+            onOpenAdminTab={(tab) => {
+              setCrmOpen(false);
+              setModalTab(tab);
+            }}
+            onOpenCrmWorkspace={() => setCrmOpen(true)}
+          />
+        )}
+        {toast && (
+          <div
+            role="status"
+            className="fixed bottom-4 left-4 z-50 max-w-md bg-[#08388C] text-white px-4 py-3 rounded-xl shadow-2xl border border-blue-700 flex items-center gap-2.5 text-xs font-medium"
+          >
+            <CheckCircle2 className="w-4 h-4 text-[#F97316] shrink-0" />
+            <span>{toast}</span>
+          </div>
+        )}
+      </>
+    );
+  }
 
   return (
     <div className={`min-h-screen flex flex-col bg-white text-slate-900 ${isBn ? 'font-bangla' : ''}`}>
@@ -580,11 +699,19 @@ export default function App() {
 
         <button
           type="button"
-          onClick={() => setModalTab('pipeline')}
+          onClick={() => (isStaff ? setCrmOpen(true) : setModalTab('pipeline'))}
           className="w-full px-3.5 py-2.5 bg-[#1D4ED8]/95 hover:bg-[#08388C] text-white text-xs font-bold tracking-wide flex items-center gap-2.5 shadow-md transition-colors text-left"
         >
           <Layers className="w-4 h-4 shrink-0" />
-          <span className="truncate">{language === 'bn' ? 'পাইপলাইন' : 'PIPELINE'}</span>
+          <span className="truncate">
+            {isStaff
+              ? language === 'bn'
+                ? 'CRM ড্যাশবোর্ড'
+                : 'OPEN CRM'
+              : language === 'bn'
+              ? 'পাইপলাইন'
+              : 'PIPELINE'}
+          </span>
         </button>
 
         <button
@@ -1654,6 +1781,7 @@ export default function App() {
             showToast(isBn ? 'লগআউট সম্পন্ন হয়েছে।' : 'Signed out successfully.');
           }}
           onOpenAdminTab={(tab) => setModalTab(tab)}
+          onOpenCrmWorkspace={() => setCrmOpen(true)}
         />
       )}
 

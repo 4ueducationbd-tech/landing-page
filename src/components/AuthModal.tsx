@@ -50,6 +50,7 @@ interface AuthModalProps {
   onPortalAuthSuccess: (user: AuthSessionUser, token: string, message: string) => void;
   onSignOutAll: () => void;
   onOpenAdminTab: (tab: 'pipeline' | 'whatsapp' | 'apis') => void;
+  onOpenCrmWorkspace: () => void;
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({
@@ -64,6 +65,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onPortalAuthSuccess,
   onSignOutAll,
   onOpenAdminTab,
+  onOpenCrmWorkspace,
 }) => {
   const isBn = language === 'bn';
 
@@ -507,6 +509,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <div className="space-y-4">
                   <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
                     <div className="text-xs font-bold text-[#08388C]">CRM Quick Controls</div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenCrmWorkspace();
+                      }}
+                      className="w-full py-2.5 px-4 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-bold flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <Layers className="w-4 h-4" />
+                      <span>Open Full Admissions CRM Workspace</span>
+                    </button>
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
@@ -514,10 +527,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           onClose();
                           onOpenAdminTab('pipeline');
                         }}
-                        className="px-3.5 py-2 rounded-lg bg-[#08388C] hover:bg-[#1D4ED8] text-white text-xs font-semibold flex items-center gap-1.5"
+                        className="flex-1 px-3 py-2 rounded-lg bg-[#08388C] hover:bg-[#1D4ED8] text-white text-xs font-semibold flex items-center justify-center gap-1.5"
                       >
                         <Layers className="w-3.5 h-3.5" />
-                        <span>Open 7-Stage Pipeline</span>
+                        <span>Quick Pipeline</span>
                       </button>
                       <button
                         type="button"
@@ -525,10 +538,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                           onClose();
                           onOpenAdminTab('whatsapp');
                         }}
-                        className="px-3.5 py-2 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-semibold flex items-center gap-1.5"
+                        className="flex-1 px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-[#08388C] text-xs font-semibold flex items-center justify-center gap-1.5"
                       >
-                        <MessageCircle className="w-3.5 h-3.5" />
-                        <span>WhatsApp Counselor Inbox</span>
+                        <MessageCircle className="w-3.5 h-3.5 text-[#F97316]" />
+                        <span>WhatsApp Chat</span>
                       </button>
                     </div>
                   </div>
@@ -889,79 +902,116 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </div>
 
                   {!showOwnerSetup ? (
-                    <form onSubmit={handleStaffLogin} className="space-y-3.5">
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
-                          {isBn ? 'স্টাফ ইমেইল' : 'Staff Email'}
-                        </label>
-                        <div className="relative">
-                          <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                          <input
-                            type="email"
-                            required
-                            value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            placeholder={ADMIN_EMAIL}
-                            className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">
-                          {isBn ? 'পাসওয়ার্ড / অ্যাডমিন পাসকোড' : 'Password / Admin Passcode'}
-                        </label>
-                        <div className="relative">
-                          <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                          <input
-                            type="password"
-                            required
-                            minLength={6}
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            placeholder="Enter staff password"
-                            className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
-                          />
-                        </div>
-                      </div>
-
-                      {error && (
-                        <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-[11px] text-red-700 leading-relaxed">
-                          {error}
-                        </div>
-                      )}
-
+                    <div className="space-y-3.5">
                       <button
-                        type="submit"
+                        type="button"
                         disabled={loading}
-                        className="w-full py-2.5 px-4 rounded-lg bg-[#F97316] hover:bg-[#EA580C] disabled:opacity-60 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors"
+                        onClick={handleGoogleStudentAuth}
+                        className="w-full py-2.5 px-4 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2.5 shadow-xs transition-colors disabled:opacity-60"
                       >
-                        <LogIn className="w-4 h-4" />
-                        <span>
-                          {loading
-                            ? isBn
-                              ? 'লগইন হচ্ছে...'
-                              : 'Signing in...'
-                            : isBn
-                            ? 'স্টাফ CRM লগইন'
-                            : 'Sign In to Staff CRM'}
-                        </span>
+                        <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                          <path
+                            fill="#4285F4"
+                            d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                          />
+                          <path
+                            fill="#34A853"
+                            d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"
+                          />
+                          <path
+                            fill="#FBBC05"
+                            d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"
+                          />
+                          <path
+                            fill="#EA4335"
+                            d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+                          />
+                        </svg>
+                        <span>Sign In with Google (Live Firestore CRM)</span>
                       </button>
 
-                      {ownerStatus?.claimRequired && (
+                      <div className="relative flex items-center py-0.5">
+                        <div className="flex-grow border-t border-slate-200" />
+                        <span className="shrink-0 mx-3 text-[11px] font-medium text-slate-400">
+                          or use staff email & password
+                        </span>
+                        <div className="flex-grow border-t border-slate-200" />
+                      </div>
+
+                      <form onSubmit={handleStaffLogin} className="space-y-3.5">
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            {isBn ? 'স্টাফ ইমেইল' : 'Staff Email'}
+                          </label>
+                          <div className="relative">
+                            <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                            <input
+                              type="email"
+                              required
+                              value={email}
+                              onChange={(e) => setEmail(e.target.value)}
+                              placeholder={ADMIN_EMAIL}
+                              className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-semibold text-slate-700 mb-1">
+                            {isBn ? 'পাসওয়ার্ড / অ্যাডমিন পাসকোড' : 'Password / Admin Passcode'}
+                          </label>
+                          <div className="relative">
+                            <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                            <input
+                              type="password"
+                              required
+                              minLength={6}
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              placeholder="Enter staff password"
+                              className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-xs text-slate-900 focus:outline-none focus:border-[#1D4ED8]"
+                            />
+                          </div>
+                        </div>
+
+                        {error && (
+                          <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-[11px] text-red-700 leading-relaxed">
+                            {error}
+                          </div>
+                        )}
+
                         <button
-                          type="button"
-                          onClick={() => {
-                            setShowOwnerSetup(true);
-                            setError('');
-                          }}
-                          className="w-full py-2 px-3 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[#08388C] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                          type="submit"
+                          disabled={loading}
+                          className="w-full py-2.5 px-4 rounded-lg bg-[#F97316] hover:bg-[#EA580C] disabled:opacity-60 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-colors"
                         >
-                          <KeyRound className="w-3.5 h-3.5 text-[#F97316]" />
-                          <span>Set First-Run Owner Password ({ownerStatus.ownerEmail})</span>
+                          <LogIn className="w-4 h-4" />
+                          <span>
+                            {loading
+                              ? isBn
+                                ? 'লগইন হচ্ছে...'
+                                : 'Signing in...'
+                              : isBn
+                              ? 'স্টাফ CRM লগইন'
+                              : 'Sign In to Staff CRM'}
+                          </span>
                         </button>
-                      )}
-                    </form>
+
+                        {ownerStatus?.claimRequired && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowOwnerSetup(true);
+                              setError('');
+                            }}
+                            className="w-full py-2 px-3 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[#08388C] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                          >
+                            <KeyRound className="w-3.5 h-3.5 text-[#F97316]" />
+                            <span>Set First-Run Owner Password ({ownerStatus.ownerEmail})</span>
+                          </button>
+                        )}
+                      </form>
+                    </div>
                   ) : (
                     <form onSubmit={handleClaimOwner} className="space-y-3.5 p-4 rounded-xl border border-blue-200 bg-slate-50">
                       <div className="flex items-center justify-between gap-2">

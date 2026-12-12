@@ -1,25 +1,25 @@
-# 4U Education Firestore Security Specification (Two-Zone Backend-Enforced Model)
+# 4U Education CRM — Free Starter Tier Firestore Security Specification
 
-## 1. Data Zones & Invariants
-1. **Zone 1 — Public Catalog Collections (`/universities`, `/programs`, `/blog`, `/faqs`)**:
-   - Anyone may read (`allow read: if true`).
-   - Nobody may write from client SDKs (`allow write: if false`). Updates happen solely via the Node.js backend (`firebase-admin`) or Firebase Console.
-2. **Zone 2 — Private CRM Collections (`/leads`, `/leads/*/activities`, `/leadActivities`, `/users`, `/admins`, `/settings`, `/auditLogs`)**:
-   - **Zero client access** (`allow read, write: if false`) regardless of authentication status or custom claims.
-   - All reads, queries, counselor scoping (`assignedTo === uid`), lead creation, updates, activities, and audit logging happen exclusively on the Express backend using `firebase-admin` after verifying Firebase ID tokens (`checkRevoked: true`) and Zod schemas.
-3. **Default Deny Catch-All**:
-   - Any unmatched collection path (`/{document=**}`) denies both reads and writes (`allow read, write: if false`).
+## 1. Data Invariants & Access Matrix
+1. **Default-Deny Safety Net**: Every unmapped path is denied (`match /{document=**} { allow read, write: if false; }`).
+2. **Email Verification Mandate**: Every authenticated write and privileged read requires `request.auth.token.email_verified == true`.
+3. **Owner Bootstrapping**: `4ueducationbd@gmail.com` (verified) or UID present in `/admins/{uid}` has full Owner CRM control.
+4. **Counselor RBAC**: A user is a Counselor ONLY when `/users/{uid}` exists with `role == 'counselor'` and `active == true`. Users can NEVER self-assign `owner` or `counselor` roles.
+5. **PII Isolation**: `/users/{uid}` can only be read by `request.auth.uid == uid` or `isOwner()`. Students can only read `/leads/{leadId}` where `resource.data.ownerUid == request.auth.uid`.
+6. **Counselor Lead Scoping**: Counselors can list/get/update only leads assigned to them (`assignedTo == request.auth.uid`) or newly unassigned (`assignedTo == 'unassigned'`), and cannot mutate leads already finalized in terminal `'Fly'` status (Owner override allowed).
+7. **Master Gate on Subcollections**: `/leads/{leadId}/activities/{activityId}` verifies the parent `/leads/{leadId}` exists via `get()` and checks caller role/assignment against the parent lead.
+8. **Immutability**: `auditLogs`, `whatsapp_messages`, and `leads/{id}/activities` cannot be updated after creation. `id`, `ownerUid`, and `created_at` on `leads` are immutable.
 
-## 2. Adversarial Test Matrix (All Blocked Operations Must Return `PERMISSION_DENIED`)
-1. `public_read_universities_unauth`: Unauthenticated `get /universities/msu` -> **ALLOW**.
-2. `public_write_universities_unauth`: Unauthenticated `create /universities/fake` -> **PERMISSION_DENIED**.
-3. `public_write_programs_authed`: Authenticated `update /programs/p1` -> **PERMISSION_DENIED**.
-4. `public_write_blog_authed`: Authenticated `delete /blog/post-1` -> **PERMISSION_DENIED**.
-5. `public_write_faqs_authed`: Authenticated `create /faqs/faq-1` -> **PERMISSION_DENIED**.
-6. `private_lead_read_unauth`: Unauthenticated `get /leads/LD-4U-101` -> **PERMISSION_DENIED**.
-7. `private_lead_list_authed_staff`: Client SDK `list /leads` even with `role: 'owner'` claim -> **PERMISSION_DENIED**.
-8. `private_lead_create_client`: Client SDK `create /leads/LD-TEST` -> **PERMISSION_DENIED**.
-9. `private_lead_activity_write_client`: Client SDK `create /leadActivities/ACT-1` or `/leads/LD-1/activities/ACT-1` -> **PERMISSION_DENIED**.
-10. `private_user_read_self`: Authenticated client `get /users/{uid}` -> **PERMISSION_DENIED**.
-11. `private_user_role_escalation`: Authenticated client `create /users/{uid}` with `role: 'owner'` -> **PERMISSION_DENIED**.
-12. `private_settings_auditlogs_client`: Authenticated client `get /settings/counters` or `create /auditLogs/A-1` -> **PERMISSION_DENIED**.
+## 2. The "Dirty Dozen" Attack Payloads (All Must Return PERMISSION_DENIED)
+1. **Unverified Admin Email Spoof**: Auth email=`4ueducationbd@gmail.com`, `email_verified=false` attempting to read `/leads`.
+2. **Student Role Self-Escalation on Create**: Student creating `/users/{uid}` with `role: 'owner'` or `role: 'counselor'`.
+3. **Student Role Self-Escalation on Update**: Student updating `/users/{uid}` to change `role` or `active`.
+4. **Shadow Field Injection on Lead Create**: Valid lead payload plus ghost key `isApproved: true`.
+5. **Cross-Student PII Read**: Student A trying to `get` or `list` Student B's `/leads/{leadId}`.
+6. **Counselor Cross-Assignment Read**: Counselor A trying to read a lead assigned to Counselor B (`assignedTo == 'counselor_b'`).
+7. **Counselor Terminal State Override**: Counselor trying to mutate a lead whose `lead_status == 'Fly'`.
+8. **ID Poisoning Attack**: Writing to `/leads/invalid$$id..123` or 200-char doc ID.
+9. **Value Poisoning / Size Overflow**: Setting `notes` to a 10,000-character string or `recommended_universities` with 25 elements.
+10. **Immutable Field Tampering**: Updating `created_at` or `ownerUid` on an existing lead.
+11. **Orphaned Activity Creation**: Creating `/leads/nonexistent-lead/activities/act-1` where parent lead does not exist.
+12. **Audit Log Tampering**: Updating or deleting an existing `/auditLogs/{logId}` document.
