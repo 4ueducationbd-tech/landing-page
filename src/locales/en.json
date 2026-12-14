@@ -1,0 +1,401 @@
+{
+  "meta": {
+    "title": "4U Education | International Study & Admissions Counseling",
+    "description": "Explore partner universities in Malaysia, check your study eligibility, review EMGS visa steps, and connect with 4U Education admissions counselors."
+  },
+  "nav": {
+    "home": "Home",
+    "apply": "Eligibility",
+    "universities": "Universities",
+    "programs": "Programs",
+    "tools": "Tools",
+    "checklist": "Checklist",
+    "visa": "Visa Guides",
+    "login": "Login",
+    "agentLogin": "Agent Login",
+    "studentPortal": "Student Portal",
+    "agentPortal": "Agent Portal",
+    "openCrm": "Open CRM",
+    "checkEligibility": "Check Eligibility",
+    "language": "Language",
+    "currency": "Currency",
+    "whatsapp": "WhatsApp",
+    "menu": "Menu"
+  },
+  "banner": {
+    "autoDetected": "Showing this site in {{language}}.",
+    "changeLanguage": "Change language",
+    "dismiss": "Dismiss"
+  },
+  "currency": {
+    "label": "Currency",
+    "ratesUpdated": "Rates updated {{date}}",
+    "estimatedNote": "Estimated, confirm with a counselor",
+    "estimatedAnnualTuition": "Estimated annual tuition",
+    "perYear": "/ year",
+    "perMonth": "/ month"
+  },
+  "countries": {
+    "Malaysia": "Malaysia",
+    "Turkey": "Turkey",
+    "Cyprus": "Cyprus"
+  },
+  "hero": {
+    "badge": "International Admissions Counseling",
+    "titleLine1": "Study Abroad with Clear",
+    "titleLine2": "Admissions & Visa Guidance",
+    "subtitle": "Explore verified partner universities by country, check your academic eligibility, prepare EMGS visa documents, and speak directly with a 4U Education counselor.",
+    "ctaPrimary": "Check Your Eligibility",
+    "ctaSecondary": "Browse Universities",
+    "stat1Label": "Partner Universities",
+    "stat2Label": "Programs Indexed",
+    "stat3Label": "Admissions & Visa Support",
+    "stat3Value": "End-to-End",
+    "stat4Label": "Counseling Offices",
+    "stat4Value": "Malaysia & BD"
+  },
+  "form": {
+    "heading": "Free Study Eligibility Assessment",
+    "subheading": "Share your academic profile to connect with a counselor. We review your file personally and confirm official requirements.",
+    "step1": "Academic Profile",
+    "step2": "Study Plan & Contact",
+    "stepOf": "Step {{current}} of {{total}}",
+    "fullName": "Full Name",
+    "fullNamePlaceholder": "Enter your full name",
+    "whatsapp": "WhatsApp Number",
+    "whatsappPlaceholder": "+880 1XXX-XXXXXX or +60...",
+    "targetCountry": "Preferred Study Country",
+    "degreeLevel": "Target Degree Level",
+    "gpa": "Latest GPA / CGPA",
+    "gpaScale": "GPA Scale",
+    "gpaPlaceholder": "e.g. 4.25",
+    "englishStatus": "English Proficiency",
+    "englishIelts": "IELTS Taken",
+    "englishEquivalent": "IELTS Equivalent",
+    "englishPlanning": "Planning to Take English Test",
+    "englishNone": "Not Taken Yet",
+    "budget": "Estimated Annual Budget Band",
+    "preferredField": "Preferred Field of Study",
+    "preferredFieldPlaceholder": "e.g. Computer Science, Business, MBBS, Engineering",
+    "intake": "Target Intake",
+    "counselingMode": "Preferred Counseling Mode",
+    "officeVisit": "Khulna Office Visit",
+    "onlineWhatsapp": "Online WhatsApp Consultation",
+    "next": "Continue",
+    "back": "Back",
+    "submit": "Submit Eligibility Inquiry",
+    "submitting": "Submitting...",
+    "submittedTitle": "Eligibility Profile Received",
+    "submittedSubtitle": "A 4U Education counselor will review your academic background, confirm official university entry criteria, and contact you via WhatsApp.",
+    "referenceCode": "Inquiry Reference",
+    "counselorFollowup": "No automated rankings are used—our counselors confirm official tuition, intake seats, and scholarship eligibility directly with universities.",
+    "whatsappNow": "Chat on WhatsApp Now",
+    "submitAnother": "Submit Another Inquiry",
+    "validationRequired": "Please complete all required fields.",
+    "validationWhatsapp": "Please enter a valid WhatsApp phone number.",
+    "validationGpa": "Please enter a valid GPA within the selected scale."
+  },
+  "universities": {
+    "eyebrow": "Country University Directory",
+    "title": "Partner Universities by Country",
+    "subtitle": "Browse our listed partner institutions by country, city, and study level. All tuition ranges are estimates—confirm exact fees with a counselor.",
+    "listedCount": "{{count}} listed",
+    "allCities": "All Cities",
+    "allLevels": "All Study Levels",
+    "programsCount": "{{count}} Programs",
+    "viewPrograms": "View Details & Programs",
+    "showAll": "Show Other Universities",
+    "showFeatured": "Show Featured Partners Only",
+    "featuredLabel": "Featured Partner",
+    "scholarshipNote": "Scholarships available. Ask your counselor",
+    "ieltsEquivalent": "IELTS Equivalent",
+    "ieltsRequired": "IELTS Required",
+    "todoTitle": "Details pending confirmation",
+    "todoBody": "Partner university profile is being finalized with our admissions team. Ask a counselor for current programs and fees.",
+    "emptyCountryTitle": "Universities coming soon, talk to a counselor",
+    "emptyCountryBody": "We are currently verifying official partner listings for {{country}}. Message our admissions desk for the latest options.",
+    "talkToCounselor": "Talk to a Counselor",
+    "modalIntake": "Typical Intakes",
+    "modalPrograms": "Sample Programs",
+    "modalHighlights": "Key Information",
+    "modalApply": "Inquire About This University",
+    "close": "Close"
+  },
+  "unitarHighlight": {
+    "eyebrow": "Featured Scholarship Opportunity",
+    "title": "UNITAR International Student Scholarships",
+    "body": "TODO-CONTENT: Scholarships available for international students at UNITAR across selected foundation, diploma, undergraduate, and postgraduate intakes. Confirm eligibility criteria, required documents, and current deadlines with a 4U Education counselor.",
+    "cta": "Ask a Counselor About UNITAR",
+    "todoTag": "Details via counselor"
+  },
+  "programs": {
+    "eyebrow": "Course Explorer",
+    "title": "Search Listed Programs",
+    "subtitle": "Filter available Malaysia courses by subject area, degree level, or keyword. Speak with a counselor for exact official fee schedules.",
+    "searchPlaceholder": "Search program title, university, or city...",
+    "allSubjects": "All Subjects",
+    "allLevels": "All Levels",
+    "foundCount": "{{count}} programs found",
+    "duration": "Duration",
+    "askCounselor": "Confirm Fees & Entry",
+    "showMore": "Load More Programs",
+    "noMatches": "No programs match your current filter. Try clearing the search or ask a counselor."
+  },
+  "tools": {
+    "eyebrow": "Planning Tools",
+    "title": "Cost Band Estimator & Visa Steps",
+    "subtitle": "Estimate your study and living cost bands in your chosen currency or review the EMGS visa workflow.",
+    "tabCost": "Cost Band Estimator",
+    "tabPrograms": "Quick Program Filter",
+    "tabVisa": "EMGS Visa Steps",
+    "costTitle": "Annual Study & Living Cost Band",
+    "costSubtitle": "Indicative ranges only. All amounts are rounded into bands and must be confirmed with a counselor.",
+    "studyLevel": "Degree Level",
+    "livingStyle": "Living Style in Malaysia",
+    "sharedHostel": "Shared Student Accommodation",
+    "privateStudio": "Private Room / Studio",
+    "annualTuitionBand": "Estimated Annual Tuition Band",
+    "annualLivingBand": "Estimated Annual Living Band",
+    "estimatedTotalBand": "Combined Estimated Annual Band",
+    "scholarshipsGeneric": "Scholarships available. Ask your counselor",
+    "applyWithCounselor": "Confirm Exact Cost With a Counselor",
+    "visaTitle": "EMGS Student Pass Overview",
+    "visaSubtitle": "Follow the standard Malaysia student visa milestones and verify live progress on the official EMGS portal.",
+    "emgsPortalLink": "Open Official EMGS Portal",
+    "visaSteps": [
+      {
+        "step": "Step 1",
+        "title": "Offer Letter & Academic Verification",
+        "desc": "Submit transcripts, passport copy, and English proof (IELTS or IELTS Equivalent where accepted) for official Offer Letter issuance."
+      },
+      {
+        "step": "Step 2",
+        "title": "EMGS VAL Application",
+        "desc": "University submits your Visa Approval Letter (VAL) dossier to EMGS along with health declaration and supporting documents."
+      },
+      {
+        "step": "Step 3",
+        "title": "eVAL Approval & Single Entry Visa",
+        "desc": "Once your eVAL reaches 70% on EMGS, apply for the Single Entry Visa (SEV) before booking travel."
+      },
+      {
+        "step": "Step 4",
+        "title": "Arrival, Medical Screening & Student Pass",
+        "desc": "Complete post-arrival medical screening in Malaysia so your university endorses your annual Student Pass sticker."
+      }
+    ]
+  },
+  "process": {
+    "eyebrow": "How 4U Education Works",
+    "title": "Structured Admissions Journey",
+    "subtitle": "Clear milestones from first counseling session to campus arrival.",
+    "steps": [
+      {
+        "num": "01",
+        "title": "Profile Review",
+        "desc": "Share your transcripts and study goals with an admissions counselor."
+      },
+      {
+        "num": "02",
+        "title": "Offer Letter Application",
+        "desc": "Prepare verified documents and submit directly to your chosen university."
+      },
+      {
+        "num": "03",
+        "title": "EMGS Visa Processing",
+        "desc": "Track your VAL status through official EMGS checkpoints."
+      },
+      {
+        "num": "04",
+        "title": "Pre-Departure & Arrival",
+        "desc": "Complete SEV, flight coordination, and campus onboarding support."
+      }
+    ]
+  },
+  "checklist": {
+    "eyebrow": "Document Preparation",
+    "title": "Application Document Checklist",
+    "subtitle": "Tick off items as you prepare your file before submitting to your counselor.",
+    "readyCount": "{{done}} of {{total}} ready",
+    "reset": "Reset Checklist",
+    "counselorVerify": "Ask a counselor to review scanned copies before paying any university fees.",
+    "items": [
+      "Valid passport bio page (minimum 18 months validity recommended)",
+      "SSC / O-Level & HSC / A-Level certificates and transcripts",
+      "Bachelor / Master degree transcripts (for postgraduate applicants)",
+      "White-background digital passport photograph (EMGS specification)",
+      "English proficiency document (IELTS or IELTS Equivalent where accepted)",
+      "Completed EMGS health declaration form"
+    ]
+  },
+  "visa": {
+    "eyebrow": "Malaysia Study Information",
+    "title": "Essential Malaysia Visa Guides",
+    "subtitle": "Key facts on EMGS timelines, post-arrival checks, and realistic monthly living budgets in Malaysia.",
+    "emgsCta": "Check Official EMGS Portal",
+    "budgetTitle": "Realistic Monthly Budget in Malaysia",
+    "budgetSubtitle": "Estimated monthly student living bands in Malaysia.",
+    "budgetItems": [
+      { "label": "Student Accommodation", "minUsd": 140, "maxUsd": 280 },
+      { "label": "Food & Groceries", "minUsd": 110, "maxUsd": 190 },
+      { "label": "Local Transport & Mobile", "minUsd": 35, "maxUsd": 75 },
+      { "label": "Books & Personal Expenses", "minUsd": 45, "maxUsd": 90 }
+    ],
+    "guides": [
+      {
+        "title": "EMGS VAL Timeline & Tracking",
+        "summary": "Review how EMGS evaluates academic and immigration documents and track progress online via the official EMGS portal.",
+        "isEmgs": true
+      },
+      {
+        "title": "Single Entry Visa (SEV) Preparation",
+        "summary": "After eVAL approval, obtain your Single Entry Visa through the official visa channel prior to departure.",
+        "isEmgs": false
+      },
+      {
+        "title": "Post-Arrival Medical & Student Pass",
+        "summary": "Complete your EMGS clinic screening within 7 working days of landing in Malaysia to finalize Student Pass endorsement.",
+        "isEmgs": true
+      }
+    ]
+  },
+  "stories": {
+    "eyebrow": "Student Reviews",
+    "title": "What Our Students Say",
+    "subtitle": "Real feedback from international students supported through admissions and EMGS visa processing.",
+    "verifiedStudent": "Verified Student",
+    "prevReview": "Previous review",
+    "nextReview": "Next review",
+    "items": [
+      {
+        "name": "Nusrat Jahan",
+        "detail": "Computer Science Student in Malaysia",
+        "quote": "My counselor checked every transcript before submission and guided me through every EMGS milestone without confusion."
+      },
+      {
+        "name": "Tanvir Hasan",
+        "detail": "Business Management Student in Malaysia",
+        "quote": "Having clear document checklists and transparent timeline updates made preparing for my visa and flight straightforward."
+      },
+      {
+        "name": "Farhana Akter",
+        "detail": "Health Sciences Student in Malaysia",
+        "quote": "From offer letter paperwork to post-arrival steps in Malaysia, the team stayed responsive on WhatsApp."
+      }
+    ]
+  },
+  "faq": {
+    "eyebrow": "Common Questions",
+    "title": "Frequently Asked Questions",
+    "subtitle": "Answers on admissions requirements, English criteria, and EMGS processing.",
+    "items": [
+      {
+        "q": "Can I apply without an IELTS certificate?",
+        "a": "Some Malaysian partner universities accept an IELTS Equivalent depending on your previous medium of instruction and degree level. Confirm with a counselor before applying."
+      },
+      {
+        "q": "Are scholarships available for international students?",
+        "a": "Scholarships available. Ask your counselor to verify current university-offered eligibility criteria and deadlines."
+      },
+      {
+        "q": "How long does the EMGS Visa Approval Letter (VAL) take?",
+        "a": "Processing typically takes several weeks depending on document completeness and peak intake volume. You can monitor official progress on the EMGS portal."
+      },
+      {
+        "q": "Are the tuition figures shown on this site final?",
+        "a": "No. All tuition and living costs shown are rounded estimate bands. Always confirm official fee invoices with a 4U Education counselor."
+      }
+    ]
+  },
+  "footer": {
+    "tagline": "International Admissions & Student Visa Counseling",
+    "malaysiaOffice": "Malaysia Desk: +60 19-424 0616",
+    "bangladeshOffice": "Khulna Office, Bangladesh",
+    "emailLabel": "4ueducationbd@gmail.com",
+    "whatsappCta": "WhatsApp Counselor",
+    "teamLogin": "Team login",
+    "rights": "© {{year}} 4U Education. All rights reserved."
+  },
+  "chat": {
+    "title": "4U Admissions Helper",
+    "subtitle": "General process & EMGS info",
+    "welcome": "Hello! Ask about our country directory, required documents, or EMGS visa steps. For personalized university options, exact tuition fees, or scholarship eligibility, please talk to a 4U Education counselor.",
+    "placeholder": "Ask about documents, intakes, or EMGS...",
+    "send": "Send",
+    "openLabel": "Open admissions helper chat",
+    "closeLabel": "Close chat",
+    "counselorCta": "Message Counselor on WhatsApp",
+    "starters": [
+      "What documents are needed to apply?",
+      "How does the EMGS visa process work?",
+      "Do universities accept IELTS Equivalent?"
+    ],
+    "fallbackReply": "Please explore our country university directory above or contact a 4U Education counselor directly on WhatsApp to confirm official entry criteria, fees, and scholarship availability."
+  },
+  "auth": {
+    "modalTitle": "4U Education Portal",
+    "tabStudent": "Student",
+    "tabAgent": "Agent",
+    "teamTitle": "Team Login",
+    "teamSubtitle": "Authorized 4U Education owners and counselors only.",
+    "signIn": "Sign In",
+    "createAccount": "Create Account",
+    "googleContinue": "Continue with Google",
+    "email": "Email Address",
+    "password": "Password",
+    "fullName": "Full Name",
+    "whatsapp": "WhatsApp Number",
+    "submitLogin": "Sign In",
+    "submitSignup": "Create Student Account",
+    "signOut": "Sign Out",
+    "roleStudent": "Student Account",
+    "roleAgent": "Agent Partner",
+    "roleStaff": "4U Team",
+    "userIdLabel": "Account ID",
+    "pendingId": "Pending ID assignment",
+    "verified": "Verified",
+    "studentPortalTitle": "Student Portal",
+    "studentPortalDesc": "Review your account ID and submitted study inquiries.",
+    "noApplications": "You have not submitted an inquiry yet.",
+    "applyNow": "Start Eligibility Assessment",
+    "close": "Close",
+    "errors": {
+      "generic": "Unable to complete sign-in. Please check your details and try again.",
+      "invalidCreds": "Invalid email or password. Please try again.",
+      "emailInUse": "An account with this email already exists. Try signing in instead.",
+      "weakPassword": "Password must be at least 6 characters long.",
+      "teamOnly": "This login is restricted to authorized 4U Education team members."
+    }
+  },
+  "agent": {
+    "loginTab": "Agent Sign In",
+    "registerTab": "Register as Agent",
+    "registeringAs": "Registering as",
+    "company": "Company",
+    "individual": "Individual",
+    "nidNumber": "National ID (NID) Number",
+    "nidPlaceholder": "Enter 10 to 17 digit NID number",
+    "nidUpload": "Upload NID Copy (Image or PDF, max 5 MB)",
+    "tradeLicenseNumber": "Trade License Number",
+    "tradeLicensePlaceholder": "Enter official trade license number",
+    "tradeLicenseUpload": "Upload Trade License (Image or PDF, max 5 MB)",
+    "requiredForCompany": "Required for Company registration",
+    "optionalForIndividual": "Optional for Individual registration",
+    "fileHint": "Accepted: JPG, PNG, WebP, or PDF up to 5 MB.",
+    "selectedFile": "Selected: {{name}} ({{size}})",
+    "submitApplication": "Submit Agent Registration",
+    "statusPendingTitle": "Pending Approval",
+    "statusPendingDesc": "Your agent partner application has been received and is awaiting verification by 4U Education. CRM access remains locked until your account is approved.",
+    "statusApprovedTitle": "Agent Account Approved",
+    "statusApprovedDesc": "Your partner account is active. Quote your Agent ID when coordinating student files with our admissions desk.",
+    "statusRejectedTitle": "Application Not Approved",
+    "statusRejectedDesc": "Your agent registration could not be approved at this time. Please contact 4U Education for clarification.",
+    "uploadNotice": "Verification documents are validated securely and prepared for encrypted Firebase Storage upload once backend agent storage is enabled (never written to Firestore or logs).",
+    "errInvalidFileType": "Only JPG, PNG, WebP, or PDF files are allowed.",
+    "errFileTooLarge": "File exceeds the 5 MB maximum size limit.",
+    "errNidRequired": "Please enter a valid National ID (NID) number.",
+    "errNidFileRequired": "Please attach a copy of your NID (Image or PDF, max 5 MB).",
+    "errTradeRequired": "Trade license number is required when registering as a Company.",
+    "errTradeFileRequired": "Trade license upload is required when registering as a Company."
+  }
+}

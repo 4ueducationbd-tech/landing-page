@@ -23,7 +23,11 @@ import {
   Sparkles,
   ExternalLink,
   Menu,
+  Eye,
+  EyeOff,
+  Lock,
 } from 'lucide-react';
+import { getFreshIdToken } from '../lib/firebase';
 import {
   LEAD_STAGES,
   LEAD_STATUSES,
@@ -46,6 +50,8 @@ import {
   importCsvRowsToFirestore,
   logWhatsAppMessageToFirestore,
   parseCsvText,
+  revealLeadPassport,
+  saveLeadPassportToPrivatePii,
   saveLeadToFirestore,
   seedSampleLeadsToFirestore,
   subscribeAuditLogs,
@@ -122,11 +128,17 @@ export const CrmWorkspace: React.FC<CrmWorkspaceProps> = ({
   // Editable Detail Form State (saved explicitly on button click)
   const [editNotes, setEditNotes] = useState('');
   const [editNextFollowUp, setEditNextFollowUp] = useState('');
-  const [editPassport, setEditPassport] = useState('');
   const [editNationality, setEditNationality] = useState('');
   const [editStudyGap, setEditStudyGap] = useState('');
   const [editCity, setEditCity] = useState('');
   const [editLostReason, setEditLostReason] = useState('');
+
+  // Private Passport PII State (masked by default; raw value fetched only on explicit audited reveal)
+  const [revealedPassport, setRevealedPassport] = useState<string | null>(null);
+  const [revealingPassport, setRevealingPassport] = useState(false);
+  const [editingPassport, setEditingPassport] = useState(false);
+  const [newPassportInput, setNewPassportInput] = useState('');
+  const [savingPassport, setSavingPassport] = useState(false);
 
   // Team, Audit Logs & WhatsApp State
   const [teamUsers, setTeamUsers] = useState<UserProfileRecord[]>([]);
@@ -159,18 +171,31 @@ export const CrmWorkspace: React.FC<CrmWorkspaceProps> = ({
     [leads, selectedLeadId]
   );
 
+  const canAccessPassport = Boolean(
+    selectedLead &&
+      firebaseUser &&
+      firestoreConnected &&
+      (isOwner || (userRole === 'counselor' && selectedLead.assignedTo === firebaseUser.uid))
+  );
+
   // Sync detail fields when a lead is opened
   useEffect(() => {
     if (!selectedLead) return;
     setEditNotes(selectedLead.notes || '');
     setEditNextFollowUp(selectedLead.nextFollowUpAt || '');
-    setEditPassport(selectedLead.passport_no || '');
     setEditNationality(selectedLead.nationality || 'Bangladeshi');
     setEditStudyGap(selectedLead.study_gap || '');
     setEditCity(selectedLead.city || '');
     setEditLostReason(selectedLead.lost_reason || '');
     setConfirmDeleteId(null);
   }, [selectedLead]);
+
+  // Always reset revealed passport state when switching or closing a lead
+  useEffect(() => {
+    setRevealedPassport(null);
+    setEditingPassport(false);
+    setNewPassportInput('');
+  }, [selectedLeadId]);
 
   // Subscribe to lead activities when drawer opens (live Firestore only)
   useEffect(() => {
@@ -196,19 +221,12 @@ export const CrmWorkspace: React.FC<CrmWorkspaceProps> = ({
     };
   }, [firebaseUser, firestoreConnected, isOwner]);
 
-  // Subscribe to WhatsApp messages (Firestore + fallback Express seed)
+  // Subscribe to counselor-isolated WhatsApp messages (Firestore only; no unauthenticated fallback)
   useEffect(() => {
     if (firebaseUser && firestoreConnected) {
       return subscribeWhatsAppMessages(firebaseUser, userRole, setWaMessages);
     }
-    fetch('/api/whatsapp/messages')
-      .then((r) => r.json())
-      .then((data) => {
-        if (data?.ok && Array.isArray(data.messages)) {
-          setWaMessages(data.messages);
-        }
-      })
-      .catch(() => undefined);
+    setWaMessages([]);
   }, [firebaseUser, firestoreConnected, userRole]);
 
   useEffect(() => {
@@ -294,7 +312,6 @@ export const CrmWorkspace: React.FC<CrmWorkspaceProps> = ({
       {
         notes: editNotes,
         nextFollowUpAt: editNextFollowUp,
-        passport_no: editPassport,
         nationality: editNationality,
         study_gap: editStudyGap,
         city: editCity,
@@ -302,6 +319,55 @@ export const CrmWorkspace: React.FC<CrmWorkspaceProps> = ({
       },
       `Saved profile updates for ${selectedLead.full_name}`
     );
+  };
+
+  const handleRevealPassport = async () => {
+    if (!selectedLead || !firebaseUser || !canAccessPassport) return;
+    if (revealedPassport) {
+      setRevealedPassport(null);
+      return;
+    }
+    setRevealingPassport(true);
+    try {
+      const value = await revealLeadPassport(selectedLead.id, firebaseUser);
+      if (!value) {
+        onNotify('No private passport number is stored for this student yet.');
+      } else {
+        setRevealedPassport(value);
+        onNotify('Passport revealed and logged to the security audit trail.');
+      }
+    } catch (err) {
+      onNotify(
+        err instanceof Error
+          ? err.message
+          : 'Permission denied — only the Owner or assigned counselor can reveal passports.'
+      );
+    } finally {
+      setRevealingPassport(false);
+    }
+  };
+
+  const handleSavePassport = async () => {
+    if (!selectedLead || !firebaseUser || !canAccessPassport) return;
+    const trimmed = newPassportInput.trim();
+    if (trimmed.length < 4) {
+      onNotify('Enter a valid passport number (at least 4 characters).');
+      return;
+    }
+    setSavingPassport(true);
+    try {
+      await saveLeadPassportToPrivatePii(selectedLead.id, trimmed, firebaseUser);
+      setRevealedPassport(null);
+      setEditingPassport(false);
+      setNewPassportInput('');
+      onNotify(`Saved encrypted-access passport record for ${selectedLead.full_name} (masked on lead view).`);
+    } catch (err) {
+      onNotify(
+        err instanceof Error ? err.message : 'Unable to save private passport record — check permissions.'
+      );
+    } finally {
+      setSavingPassport(false);
+    }
   };
 
   const handleAddActivity = async (e: React.FormEvent) => {
@@ -371,40 +437,68 @@ export const CrmWorkspace: React.FC<CrmWorkspaceProps> = ({
     e.preventDefault();
     const targetLead = leads.find((l) => l.id === activeWaLeadId);
     if (!targetLead || !waDraft.trim()) return;
+    if (!firebaseUser || !firestoreConnected) {
+      onNotify('Sign in with your authorized Firebase staff account to send WhatsApp replies.');
+      return;
+    }
+
+    const isAssignedToMe = targetLead.assignedTo === firebaseUser.uid;
+    if (!isOwner && !isAssignedToMe) {
+      onNotify('Assign this lead to yourself first before messaging in your isolated WhatsApp thread.');
+      return;
+    }
+
+    const targetCounselorUid = isOwner
+      ? targetLead.assignedTo && targetLead.assignedTo !== 'unassigned'
+        ? targetLead.assignedTo
+        : firebaseUser.uid
+      : firebaseUser.uid;
+
     setWaSending(true);
     try {
       let deliveryStatus: WhatsAppMessage['deliveryStatus'] = 'simulated';
       try {
-        const res = await fetch('/api/whatsapp/send', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            leadId: targetLead.id,
-            phone: targetLead.whatsapp,
-            body: waDraft.trim(),
-          }),
-        });
-        const data = await res.json();
-        if (data?.cloudApiSent) deliveryStatus = 'sent';
+        const idToken = await getFreshIdToken(firebaseUser);
+        if (idToken) {
+          const res = await fetch('/api/whatsapp/send', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({
+              leadId: targetLead.id,
+              phone: targetLead.whatsapp,
+              body: waDraft.trim(),
+            }),
+          });
+          const data = await res.json();
+          if (data?.cloudApiSent) deliveryStatus = 'sent';
+        }
       } catch {
-        // Fallback to simulated log
+        // Fallback to logged Firestore thread when Meta Cloud API is not configured
       }
 
-      if (firebaseUser && firestoreConnected) {
-        await logWhatsAppMessageToFirestore({
-          leadId: targetLead.id,
-          phone: targetLead.whatsapp,
-          sender: 'counselor',
-          body: waDraft.trim(),
-          deliveryStatus,
-          actor: firebaseUser,
-        });
-      }
+      await logWhatsAppMessageToFirestore({
+        leadId: targetLead.id,
+        phone: targetLead.whatsapp,
+        sender: 'counselor',
+        body: waDraft.trim(),
+        deliveryStatus,
+        counselorUid: targetCounselorUid,
+        actor: firebaseUser,
+      });
       setWaDraft('');
       onNotify(
         deliveryStatus === 'sent'
           ? `WhatsApp reply sent to ${targetLead.full_name}.`
-          : `Reply saved to ${targetLead.full_name}'s shared counselor thread.`
+          : `Reply saved to ${targetLead.full_name}'s isolated counselor thread.`
+      );
+    } catch (err) {
+      onNotify(
+        err instanceof Error
+          ? err.message
+          : 'Unable to save WhatsApp reply — verify this lead is assigned to you.'
       );
     } finally {
       setWaSending(false);
@@ -1047,10 +1141,12 @@ export const CrmWorkspace: React.FC<CrmWorkspaceProps> = ({
               <div className="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col">
                 <div className="p-4 border-b border-slate-200">
                   <h2 className="font-display font-bold text-sm text-[#08388C]">
-                    Shared Counselor Conversations
+                    Counselor-Isolated Conversations
                   </h2>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    All counselor replies are attributed by name and visible to the Owner
+                    {isOwner
+                      ? 'Owner view: inspect all counselor-student threads with counselor attribution'
+                      : 'Private to your assigned leads — other counselors cannot view your chats'}
                   </p>
                 </div>
                 <div className="divide-y divide-slate-100 overflow-y-auto flex-1 max-h-[520px]">
@@ -1085,7 +1181,7 @@ export const CrmWorkspace: React.FC<CrmWorkspaceProps> = ({
                             {lead.whatsapp}
                           </div>
                           <div className="text-[11px] text-slate-500 truncate mt-0.5">
-                            {lead.lead_stage} · {lead.lead_status}
+                            {lead.lead_stage} · {lead.assignedToName || 'Unassigned'}
                           </div>
                         </button>
                       );
@@ -1097,7 +1193,7 @@ export const CrmWorkspace: React.FC<CrmWorkspaceProps> = ({
               <div className="lg:col-span-8 flex flex-col">
                 {activeWaLead ? (
                   <>
-                    <div className="p-4 border-b border-slate-200 flex items-center justify-between gap-3">
+                    <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <div className="font-display font-bold text-sm text-slate-900">
                           {activeWaLead.full_name}
@@ -1106,21 +1202,39 @@ export const CrmWorkspace: React.FC<CrmWorkspaceProps> = ({
                           {activeWaLead.whatsapp} · {activeWaLead.lead_stage}
                         </div>
                       </div>
-                      <a
-                        href={`https://wa.me/${activeWaLead.whatsapp.replace(/[^\d]/g, '')}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#08388C] inline-flex items-center gap-1.5 whitespace-nowrap"
-                      >
-                        <span>Open in WhatsApp</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
+                      <div className="flex items-center gap-2">
+                        {!isOwner && firebaseUser && activeWaLead.assignedTo !== firebaseUser.uid && (
+                          <button
+                            type="button"
+                            disabled={savingDetail}
+                            onClick={() =>
+                              void handleLeadUpdate(
+                                activeWaLead,
+                                { assignedTo: firebaseUser.uid, assignedToName: displayName },
+                                `Assigned ${activeWaLead.full_name} to you — WhatsApp thread unlocked.`
+                              )
+                            }
+                            className="px-3 py-1.5 rounded-lg bg-[#08388C] hover:bg-[#1D4ED8] text-white text-xs font-semibold whitespace-nowrap"
+                          >
+                            Assign Lead to Me
+                          </button>
+                        )}
+                        <a
+                          href={`https://wa.me/${activeWaLead.whatsapp.replace(/[^\d]/g, '')}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-[#08388C] inline-flex items-center gap-1.5 whitespace-nowrap"
+                        >
+                          <span>Open in WhatsApp</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
                     </div>
 
                     <div className="flex-1 p-4 space-y-3 overflow-y-auto bg-slate-50 max-h-[400px]">
                       {activeWaThread.length === 0 ? (
                         <div className="text-center py-12 text-xs text-slate-500">
-                          No messages logged for {activeWaLead.full_name} yet. Send a quick update below.
+                          No messages logged in this thread for {activeWaLead.full_name} yet.
                         </div>
                       ) : (
                         activeWaThread.map((msg) => (
@@ -1155,41 +1269,59 @@ export const CrmWorkspace: React.FC<CrmWorkspaceProps> = ({
                       )}
                     </div>
 
-                    <form onSubmit={handleSendWhatsApp} className="p-4 border-t border-slate-200 bg-white space-y-2.5">
-                      <div className="flex flex-wrap gap-2">
-                        {[
-                          'Your Offer Letter (LOE) is ready. Please bring your passport to our Khulna office.',
-                          'Please share your SSC/HSC transcripts & passport bio-page to start EMGS submission.',
-                          'Your Malaysia eVAL is approved! Let us schedule your SEV submission.',
-                        ].map((tpl, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => setWaDraft(tpl)}
-                            className="px-2.5 py-1 rounded-md border border-slate-200 hover:border-[#1D4ED8] text-[11px] text-slate-600 hover:text-[#08388C]"
-                          >
-                            {idx === 0 ? 'Offer Letter Ready' : idx === 1 ? 'Document Request' : 'eVAL Approved'}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={waDraft}
-                          onChange={(e) => setWaDraft(e.target.value)}
-                          placeholder="Write counselor WhatsApp message..."
-                          className="flex-1 px-3.5 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-[#1D4ED8]"
-                        />
-                        <button
-                          type="submit"
-                          disabled={waSending || !waDraft.trim()}
-                          className="px-4 py-2 rounded-lg bg-[#F97316] hover:bg-[#EA580C] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
-                        >
-                          <Send className="w-3.5 h-3.5" />
-                          <span>Send Reply</span>
-                        </button>
-                      </div>
-                    </form>
+                    {(() => {
+                      const canReplyInThread =
+                        Boolean(firebaseUser && firestoreConnected) &&
+                        (isOwner || activeWaLead.assignedTo === firebaseUser?.uid);
+                      return (
+                        <form onSubmit={handleSendWhatsApp} className="p-4 border-t border-slate-200 bg-white space-y-2.5">
+                          {!canReplyInThread && (
+                            <div className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                              Click <strong>Assign Lead to Me</strong> above to claim this lead before sending messages in your isolated thread.
+                            </div>
+                          )}
+                          <div className="flex flex-wrap gap-2">
+                            {[
+                              'Your Offer Letter (LOE) is ready. Please bring your passport to our Khulna office.',
+                              'Please share your SSC/HSC transcripts & passport bio-page to start EMGS submission.',
+                              'Your Malaysia eVAL is approved! Let us schedule your SEV submission.',
+                            ].map((tpl, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                disabled={!canReplyInThread}
+                                onClick={() => setWaDraft(tpl)}
+                                className="px-2.5 py-1 rounded-md border border-slate-200 hover:border-[#1D4ED8] disabled:opacity-50 text-[11px] text-slate-600 hover:text-[#08388C]"
+                              >
+                                {idx === 0 ? 'Offer Letter Ready' : idx === 1 ? 'Document Request' : 'eVAL Approved'}
+                              </button>
+                            ))}
+                          </div>
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              value={waDraft}
+                              disabled={!canReplyInThread}
+                              onChange={(e) => setWaDraft(e.target.value)}
+                              placeholder={
+                                canReplyInThread
+                                  ? 'Write counselor WhatsApp message...'
+                                  : 'Assign lead to yourself to unlock replies...'
+                              }
+                              className="flex-1 px-3.5 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-[#1D4ED8] disabled:bg-slate-50"
+                            />
+                            <button
+                              type="submit"
+                              disabled={waSending || !waDraft.trim() || !canReplyInThread}
+                              className="px-4 py-2 rounded-lg bg-[#F97316] hover:bg-[#EA580C] disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
+                            >
+                              <Send className="w-3.5 h-3.5" />
+                              <span>Send Reply</span>
+                            </button>
+                          </div>
+                        </form>
+                      );
+                    })()}
                   </>
                 ) : (
                   <div className="flex-1 flex items-center justify-center text-xs text-slate-500">
@@ -1211,7 +1343,7 @@ export const CrmWorkspace: React.FC<CrmWorkspaceProps> = ({
                     Import Students from Excel / Google Sheets (CSV)
                   </h2>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Save your existing Excel or Google Sheet as <code className="font-mono">.csv</code> and upload it here. Known columns (Name, WhatsApp, Email, GPA, Budget, Intake, Stage, Status, Passport, Study Gap) map automatically, and any extra columns are preserved safely inside each lead&apos;s <code className="font-mono">extra</code> map.
+                    Save your existing Excel or Google Sheet as <code className="font-mono">.csv</code> and upload it here. Known columns (Name, WhatsApp, Email, GPA, Budget, Intake, Stage, Status, Passport, Study Gap) map automatically; raw passport numbers are stored in each lead&apos;s private PII subcollection while only a masked preview appears on the lead card, and unmapped columns stay in <code className="font-mono">extra</code>.
                   </p>
                 </div>
 
@@ -1270,7 +1402,7 @@ export const CrmWorkspace: React.FC<CrmWorkspaceProps> = ({
                     Export Pipeline Backup to Excel / Google Sheets
                   </h2>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    Download all {leads.length} currently loaded student leads (including all 7 stages, 4 statuses, passport fields, counselor assignments, and follow-up dates) as a UTF-8 CSV file ready to open in Microsoft Excel or Google Sheets.
+                    Download all {leads.length} currently loaded student leads (all 7 stages, 4 statuses, masked passport previews only, counselor assignments, and follow-up dates) as a UTF-8 CSV file. Raw passport numbers are excluded from CSV exports for privacy.
                   </p>
                 </div>
 
@@ -1588,15 +1720,107 @@ export const CrmWorkspace: React.FC<CrmWorkspaceProps> = ({
                 </div>
               </div>
 
-              {/* Recommended Universities */}
-              <div className="space-y-1.5">
-                <div className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
-                  <Sparkles className="w-3.5 h-3.5 text-[#F97316]" />
-                  <span>Matched Malaysian Partner Universities</span>
+              {/* Student / Agent Account IDs (when assigned by backend counter) */}
+              {(selectedLead.student_id || selectedLead.agent_id) && (
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  {selectedLead.student_id && (
+                    <div className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200">
+                      <span className="text-[11px] text-slate-500 block">Student ID</span>
+                      <span className="font-mono-nums font-bold text-[#08388C]">
+                        {selectedLead.student_id}
+                      </span>
+                    </div>
+                  )}
+                  {selectedLead.agent_id && (
+                    <div className="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200">
+                      <span className="text-[11px] text-slate-500 block">Agent ID</span>
+                      <span className="font-mono-nums font-bold text-[#08388C]">
+                        {selectedLead.agent_id}
+                      </span>
+                    </div>
+                  )}
                 </div>
-                <div className="text-xs text-slate-800 bg-slate-50 border border-slate-200 rounded-lg p-3">
-                  {selectedLead.recommended_universities.join(' · ')}
+              )}
+
+              {/* Private Passport PII Record (Masked by Default, Audited Reveal) */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#08388C]">
+                    <Lock className="w-3.5 h-3.5 text-[#F97316]" />
+                    <span>Passport Number (Private Record)</span>
+                  </div>
+                  {canAccessPassport && (
+                    <div className="flex items-center gap-1.5">
+                      {selectedLead.passport_masked && (
+                        <button
+                          type="button"
+                          disabled={revealingPassport}
+                          onClick={handleRevealPassport}
+                          className="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:border-[#1D4ED8] text-[11px] font-semibold text-[#08388C] inline-flex items-center gap-1"
+                        >
+                          {revealedPassport ? (
+                            <>
+                              <EyeOff className="w-3 h-3" />
+                              <span>Hide</span>
+                            </>
+                          ) : (
+                            <>
+                              <Eye className="w-3 h-3" />
+                              <span>{revealingPassport ? 'Logging...' : 'Reveal'}</span>
+                            </>
+                          )}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingPassport((prev) => !prev);
+                          setNewPassportInput('');
+                        }}
+                        className="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:border-[#1D4ED8] text-[11px] font-semibold text-slate-700"
+                      >
+                        {editingPassport ? 'Cancel' : selectedLead.passport_masked ? 'Update' : 'Add'}
+                      </button>
+                    </div>
+                  )}
                 </div>
+
+                <div className="font-mono text-xs text-slate-900 bg-white border border-slate-200 rounded-lg px-3 py-2 flex items-center justify-between gap-2">
+                  <span>{revealedPassport ?? selectedLead.passport_masked ?? 'Not recorded'}</span>
+                  <span className="text-[10px] font-sans text-slate-500">
+                    {revealedPassport
+                      ? 'Revealed (logged)'
+                      : selectedLead.passport_masked
+                      ? 'Masked'
+                      : 'Private PII'}
+                  </span>
+                </div>
+
+                {!canAccessPassport && (
+                  <p className="text-[11px] text-slate-500">
+                    Visible only to the Owner and the assigned counselor. Assign this lead to yourself to reveal or update the private passport record.
+                  </p>
+                )}
+
+                {canAccessPassport && editingPassport && (
+                  <div className="flex gap-2 pt-1">
+                    <input
+                      type="text"
+                      value={newPassportInput}
+                      onChange={(e) => setNewPassportInput(e.target.value)}
+                      placeholder="Enter full passport number (e.g., A12345678)"
+                      className="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-mono"
+                    />
+                    <button
+                      type="button"
+                      disabled={savingPassport || newPassportInput.trim().length < 4}
+                      onClick={handleSavePassport}
+                      className="px-3.5 py-2 rounded-lg bg-[#08388C] hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-xs font-semibold whitespace-nowrap"
+                    >
+                      {savingPassport ? 'Saving...' : 'Save Private'}
+                    </button>
+                  </div>
+                )}
               </div>
 
               {/* Extended Profile & Counselor Notes Form */}
@@ -1623,19 +1847,6 @@ export const CrmWorkspace: React.FC<CrmWorkspaceProps> = ({
 
                   <div>
                     <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                      Passport Number
-                    </label>
-                    <input
-                      type="text"
-                      value={editPassport}
-                      onChange={(e) => setEditPassport(e.target.value)}
-                      placeholder="e.g., A12345678"
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
                       City / District
                     </label>
                     <input
@@ -1647,7 +1858,7 @@ export const CrmWorkspace: React.FC<CrmWorkspaceProps> = ({
                     />
                   </div>
 
-                  <div>
+                  <div className="sm:col-span-2">
                     <label className="block text-[11px] font-medium text-slate-600 mb-1">
                       Study Gap / Nationality
                     </label>
@@ -1687,13 +1898,13 @@ export const CrmWorkspace: React.FC<CrmWorkspaceProps> = ({
 
                 <div>
                   <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                    Counselor Notes (EMGS, MOI, Scholarship Checklist)
+                    Counselor Notes (EMGS, English Criteria, Application Checklist)
                   </label>
                   <textarea
                     rows={3}
                     value={editNotes}
                     onChange={(e) => setEditNotes(e.target.value)}
-                    placeholder="Record transcript status, IELTS/MOI notes, scholarship waivers..."
+                    placeholder="Record transcript status, IELTS / IELTS Equivalent notes, counselor verification..."
                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs"
                   />
                 </div>

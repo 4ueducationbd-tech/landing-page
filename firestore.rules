@@ -33,7 +33,10 @@ service cloud.firestore {
     function isOwner() {
       return isVerifiedUser() && (
         request.auth.token.email == '4ueducationbd@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        (
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'owner'
+        )
       );
     }
 
@@ -89,6 +92,8 @@ service cloud.firestore {
         data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40;
     }
 
+    // Note: raw passport_no is intentionally excluded from /leads/{leadId}.
+    // Only masked preview (passport_masked) is allowed here; raw passport lives in /leads/{leadId}/private/pii.
     function isValidLeadRecord(data) {
       return data.keys().hasAll([
           'id', 'ownerUid', 'full_name', 'whatsapp', 'target_country',
@@ -99,7 +104,7 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'id', 'tenant_id', 'ownerUid', 'owner_email', 'full_name', 'whatsapp',
-          'alt_phone', 'email', 'nationality', 'passport_no', 'address', 'city',
+          'alt_phone', 'email', 'nationality', 'passport_masked', 'address', 'city',
           'district', 'contact_method', 'target_country', 'degree_level',
           'highest_qualification', 'fields_of_study', 'gpa', 'gpa_scale',
           'english_status', 'budget_usd', 'target_intake', 'intake_months',
@@ -119,7 +124,7 @@ service cloud.firestore {
         isValidOptionalString(data, 'alt_phone', 25) &&
         isValidOptionalString(data, 'email', 150) &&
         isValidOptionalString(data, 'nationality', 80) &&
-        isValidOptionalString(data, 'passport_no', 40) &&
+        isValidOptionalString(data, 'passport_masked', 20) &&
         isValidOptionalString(data, 'address', 300) &&
         isValidOptionalString(data, 'city', 80) &&
         isValidOptionalString(data, 'district', 80) &&
@@ -163,6 +168,16 @@ service cloud.firestore {
         data.updated_at is string && data.updated_at.size() >= 10 && data.updated_at.size() <= 40;
     }
 
+    function isValidLeadPii(data) {
+      return data.keys().hasAll(['leadId', 'passport_no', 'updatedAt', 'updatedBy']) &&
+        data.keys().hasOnly(['leadId', 'passport_no', 'updatedAt', 'updatedBy']) &&
+        isValidId(data.leadId) &&
+        data.passport_no is string && data.passport_no.size() >= 3 && data.passport_no.size() <= 40 &&
+        data.updatedAt is string && data.updatedAt.size() >= 10 && data.updatedAt.size() <= 40 &&
+        isValidId(data.updatedBy) &&
+        data.updatedBy == request.auth.uid;
+    }
+
     function isValidLeadActivity(data) {
       return data.keys().hasAll(['id', 'leadId', 'type', 'text', 'byUid', 'createdAt']) &&
         data.keys().hasOnly(['id', 'leadId', 'type', 'text', 'byUid', 'byName', 'createdAt']) &&
@@ -184,7 +199,8 @@ service cloud.firestore {
         data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 25 &&
         data.sender in ['student', 'counselor'] &&
         data.body is string && data.body.size() >= 1 && data.body.size() <= 2000 &&
-        data.counselorUid is string && data.counselorUid.size() >= 1 && data.counselorUid.size() <= 128 &&
+        isValidId(data.counselorUid) &&
+        data.counselorUid != 'shared' &&
         isValidOptionalString(data, 'counselorName', 100) &&
         isValidId(data.byUid) &&
         data.byUid == request.auth.uid &&
@@ -247,7 +263,7 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // ZONE 2: PRIVATE CRM & RBAC COLLECTIONS (Strict Free Starter Tier Rules)
+    // ZONE 2: PRIVATE CRM & RBAC COLLECTIONS
     // =========================================================================
     match /admins/{userId} {
       allow get: if isValidId(userId) && isVerifiedUser() && (request.auth.uid == userId || isOwner());
@@ -256,6 +272,7 @@ service cloud.firestore {
       allow delete: if isValidId(userId) && isOwner();
     }
 
+    // Path A Blaze follow-up: once upgraded to Blaze, move Owner role changes behind server-side firebase-admin.
     match /users/{userId} {
       allow get: if isValidId(userId) && isVerifiedUser() && (request.auth.uid == userId || isOwner());
       allow list: if isOwner();
@@ -316,7 +333,7 @@ service cloud.firestore {
             (incoming().assignedTo == request.auth.uid || incoming().assignedTo == 'unassigned') &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'lead_stage', 'lead_status', 'lost_reason', 'assignedTo', 'assignedToName',
-              'nextFollowUpAt', 'notes', 'nationality', 'passport_no', 'alt_phone',
+              'nextFollowUpAt', 'notes', 'nationality', 'passport_masked', 'alt_phone',
               'address', 'city', 'district', 'contact_method', 'highest_qualification',
               'fields_of_study', 'intake_months', 'intake_year', 'study_gap', 'updated_at'
             ])
@@ -325,13 +342,36 @@ service cloud.firestore {
 
       allow delete: if isValidId(leadId) && isOwner();
 
-      // Pillar 1: Master Gate subcollection tied synchronously to parent lead
+      // Private PII subcollection (raw passport_no): strictly Owner or the lead's specifically assigned Counselor
+      match /private/{docId} {
+        allow get: if isValidId(leadId) && docId == 'pii' && isVerifiedUser() &&
+          exists(/databases/$(database)/documents/leads/$(leadId)) && (
+            isOwner() || (
+              isCounselor() &&
+              get(/databases/$(database)/documents/leads/$(leadId)).data.assignedTo == request.auth.uid
+            )
+          );
+
+        allow list: if false;
+
+        allow create, update: if isValidId(leadId) && docId == 'pii' && isVerifiedUser() &&
+          isValidLeadPii(incoming()) &&
+          incoming().leadId == leadId &&
+          exists(/databases/$(database)/documents/leads/$(leadId)) && (
+            isOwner() || (
+              isCounselor() &&
+              get(/databases/$(database)/documents/leads/$(leadId)).data.assignedTo == request.auth.uid
+            )
+          );
+
+        allow delete: if isValidId(leadId) && docId == 'pii' && isOwner();
+      }
+
+      // Staff-only immutable counselor activity timeline (students cannot read internal notes)
       match /activities/{activityId} {
         allow get: if isValidId(leadId) && isValidId(activityId) && isVerifiedUser() &&
           exists(/databases/$(database)/documents/leads/$(leadId)) && (
-            isOwner() ||
-            get(/databases/$(database)/documents/leads/$(leadId)).data.ownerUid == request.auth.uid ||
-            (
+            isOwner() || (
               isCounselor() && (
                 get(/databases/$(database)/documents/leads/$(leadId)).data.assignedTo == request.auth.uid ||
                 get(/databases/$(database)/documents/leads/$(leadId)).data.assignedTo == 'unassigned'
@@ -341,9 +381,7 @@ service cloud.firestore {
 
         allow list: if isValidId(leadId) && isVerifiedUser() &&
           exists(/databases/$(database)/documents/leads/$(leadId)) && (
-            isOwner() ||
-            get(/databases/$(database)/documents/leads/$(leadId)).data.ownerUid == request.auth.uid ||
-            (
+            isOwner() || (
               isCounselor() && (
                 get(/databases/$(database)/documents/leads/$(leadId)).data.assignedTo == request.auth.uid ||
                 get(/databases/$(database)/documents/leads/$(leadId)).data.assignedTo == 'unassigned'
@@ -369,22 +407,28 @@ service cloud.firestore {
       }
     }
 
+    // Per-counselor isolated WhatsApp threads (Owner sees all; Counselors see ONLY their own counselorUid threads)
     match /whatsapp_messages/{messageId} {
       allow get: if isValidId(messageId) && isVerifiedUser() && (
         isOwner() ||
-        (isCounselor() && (existing().counselorUid == request.auth.uid || existing().counselorUid == 'shared'))
+        (isCounselor() && existing().counselorUid == request.auth.uid)
       );
 
       allow list: if isVerifiedUser() && (
         isOwner() ||
-        (isCounselor() && (resource.data.counselorUid == request.auth.uid || resource.data.counselorUid == 'shared'))
+        (isCounselor() && resource.data.counselorUid == request.auth.uid)
       );
 
       allow create: if isValidId(messageId) && isVerifiedUser() &&
         isValidWhatsAppMessage(incoming()) &&
         incoming().id == messageId &&
-        exists(/databases/$(database)/documents/leads/$(incoming().leadId)) &&
-        isStaff();
+        exists(/databases/$(database)/documents/leads/$(incoming().leadId)) && (
+          isOwner() || (
+            isCounselor() &&
+            incoming().counselorUid == request.auth.uid &&
+            get(/databases/$(database)/documents/leads/$(incoming().leadId)).data.assignedTo == request.auth.uid
+          )
+        );
 
       allow update, delete: if false;
     }
@@ -396,6 +440,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Path A Blaze follow-up: once upgraded to Blaze, change `allow create` to `if false` and write via firebase-admin.
     match /auditLogs/{logId} {
       allow get, list: if isOwner();
       allow create: if isValidId(logId) && isVerifiedUser() && isValidAuditLog(incoming()) &&

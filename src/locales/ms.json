@@ -1,0 +1,401 @@
+{
+  "meta": {
+    "title": "4U Education | Kaunseling Pengajian & Kemasukan Antarabangsa",
+    "description": "Terokai universiti rakan kongsi di Malaysia, semak kelayakan pengajian anda, fahami langkah visa EMGS, dan hubungi kaunselor 4U Education."
+  },
+  "nav": {
+    "home": "Utama",
+    "apply": "Kelayakan",
+    "universities": "Universiti",
+    "programs": "Program",
+    "tools": "Alat",
+    "checklist": "Senarai Semak",
+    "visa": "Panduan Visa",
+    "login": "Log Masuk",
+    "agentLogin": "Log Masuk Ejen",
+    "studentPortal": "Portal Pelajar",
+    "agentPortal": "Portal Ejen",
+    "openCrm": "Buka CRM",
+    "checkEligibility": "Semak Kelayakan",
+    "language": "Bahasa",
+    "currency": "Mata Wang",
+    "whatsapp": "WhatsApp",
+    "menu": "Menu"
+  },
+  "banner": {
+    "autoDetected": "Memaparkan laman ini dalam {{language}}.",
+    "changeLanguage": "Tukar bahasa",
+    "dismiss": "Tutup"
+  },
+  "currency": {
+    "label": "Mata Wang",
+    "ratesUpdated": "Kadar dikemas kini {{date}}",
+    "estimatedNote": "Anggaran sahaja, sahkan dengan kaunselor",
+    "estimatedAnnualTuition": "Anggaran yuran pengajian tahunan",
+    "perYear": "/ tahun",
+    "perMonth": "/ bulan"
+  },
+  "countries": {
+    "Malaysia": "Malaysia",
+    "Turkey": "Turki",
+    "Cyprus": "Cyprus"
+  },
+  "hero": {
+    "badge": "Kaunseling Kemasukan Antarabangsa",
+    "titleLine1": "Sambung Pengajian dengan Panduan",
+    "titleLine2": "Kemasukan & Visa yang Jelas",
+    "subtitle": "Terokai universiti rakan kongsi mengikut negara, semak kelayakan akademik anda, sediakan dokumen visa EMGS, dan berbincang terus dengan kaunselor 4U Education.",
+    "ctaPrimary": "Semak Kelayakan Anda",
+    "ctaSecondary": "Lihat Universiti",
+    "stat1Label": "Universiti Rakan Kongsi",
+    "stat2Label": "Program Diindeks",
+    "stat3Label": "Sokongan Kemasukan & Visa",
+    "stat3Value": "Menyeluruh",
+    "stat4Label": "Pejabat Kaunseling",
+    "stat4Value": "Malaysia & BD"
+  },
+  "form": {
+    "heading": "Penilaian Kelayakan Pengajian Percuma",
+    "subheading": "Kongsi profil akademik anda untuk berhubung dengan kaunselor. Kami menyemak fail anda secara peribadi dan mengesahkan syarat rasmi.",
+    "step1": "Profil Akademik",
+    "step2": "Pelan Pengajian & Hubungi",
+    "stepOf": "Langkah {{current}} daripada {{total}}",
+    "fullName": "Nama Penuh",
+    "fullNamePlaceholder": "Masukkan nama penuh anda",
+    "whatsapp": "Nombor WhatsApp",
+    "whatsappPlaceholder": "+60 1X-XXXX XXXX atau +880...",
+    "targetCountry": "Negara Pengajian Pilihan",
+    "degreeLevel": "Tahap Pengajian Sasaran",
+    "gpa": "GPA / CGPA Terkini",
+    "gpaScale": "Skala GPA",
+    "gpaPlaceholder": "cth. 4.25",
+    "englishStatus": "Penguasaan Bahasa Inggeris",
+    "englishIelts": "Sudah Ambil IELTS",
+    "englishEquivalent": "IELTS Equivalent",
+    "englishPlanning": "Merancang Ambil Ujian Bahasa Inggeris",
+    "englishNone": "Belum Diambil",
+    "budget": "Julat Anggaran Bajet Tahunan",
+    "preferredField": "Bidang Pengajian Pilihan",
+    "preferredFieldPlaceholder": "cth. Sains Komputer, Perniagaan, MBBS, Kejuruteraan",
+    "intake": "Pengambilan Sasaran",
+    "counselingMode": "Kaedah Kaunseling Pilihan",
+    "officeVisit": "Lawatan Pejabat Khulna",
+    "onlineWhatsapp": "Rundingan WhatsApp Dalam Talian",
+    "next": "Teruskan",
+    "back": "Kembali",
+    "submit": "Hantar Pertanyaan Kelayakan",
+    "submitting": "Menghantar...",
+    "submittedTitle": "Profil Kelayakan Diterima",
+    "submittedSubtitle": "Kaunselor 4U Education akan menyemak latar belakang akademik anda, mengesahkan syarat kemasukan rasmi, dan menghubungi anda melalui WhatsApp.",
+    "referenceCode": "Rujukan Pertanyaan",
+    "counselorFollowup": "Tiada kedudukan automatik digunakan—kaunselor kami mengesahkan yuran rasmi, tempat pengambilan, dan kelayakan biasiswa secara terus dengan universiti.",
+    "whatsappNow": "Sembang di WhatsApp Sekarang",
+    "submitAnother": "Hantar Pertanyaan Lain",
+    "validationRequired": "Sila lengkapkan semua ruangan wajib.",
+    "validationWhatsapp": "Sila masukkan nombor WhatsApp yang sah.",
+    "validationGpa": "Sila masukkan GPA yang sah mengikut skala dipilih."
+  },
+  "universities": {
+    "eyebrow": "Direktori Universiti Mengikut Negara",
+    "title": "Universiti Rakan Kongsi Mengikut Negara",
+    "subtitle": "Lihat institusi rakan kongsi yang disenaraikan mengikut negara, bandar, dan tahap pengajian. Semua julat yuran adalah anggaran—sahkan yuran sebenar dengan kaunselor.",
+    "listedCount": "{{count}} disenaraikan",
+    "allCities": "Semua Bandar",
+    "allLevels": "Semua Tahap Pengajian",
+    "programsCount": "{{count}} Program",
+    "viewPrograms": "Lihat Butiran & Program",
+    "showAll": "Tunjuk Universiti Lain",
+    "showFeatured": "Tunjuk Rakan Utama Sahaja",
+    "featuredLabel": "Rakan Utama",
+    "scholarshipNote": "Biasiswa tersedia. Tanya kaunselor anda",
+    "ieltsEquivalent": "IELTS Equivalent",
+    "ieltsRequired": "IELTS Diperlukan",
+    "todoTitle": "Butiran sedang disahkan",
+    "todoBody": "Profil universiti rakan ini sedang dimuktamadkan oleh pasukan kemasukan kami. Hubungi kaunselor untuk program dan yuran terkini.",
+    "emptyCountryTitle": "Universiti akan datang tidak lama lagi, berbincang dengan kaunselor",
+    "emptyCountryBody": "Kami sedang mengesahkan senarai rakan rasmi untuk {{country}}. Hubungi meja kemasukan kami untuk pilihan terkini.",
+    "talkToCounselor": "Berbincang dengan Kaunselor",
+    "modalIntake": "Pengambilan Lazim",
+    "modalPrograms": "Contoh Program",
+    "modalHighlights": "Maklumat Utama",
+    "modalApply": "Tanya Mengenai Universiti Ini",
+    "close": "Tutup"
+  },
+  "unitarHighlight": {
+    "eyebrow": "Peluang Biasiswa Pilihan",
+    "title": "Biasiswa Pelajar Antarabangsa UNITAR",
+    "body": "TODO-CONTENT: Biasiswa tersedia untuk pelajar antarabangsa di UNITAR bagi pengambilan asasi, diploma, sarjana muda dan pascasiswazah terpilih. Sahkan syarat kelayakan, dokumen diperlukan dan tarikh tutup semasa dengan kaunselor 4U Education.",
+    "cta": "Tanya Kaunselor Tentang UNITAR",
+    "todoTag": "Butiran melalui kaunselor"
+  },
+  "programs": {
+    "eyebrow": "Peneroka Kursus",
+    "title": "Cari Program Disenaraikan",
+    "subtitle": "Tapis kursus di Malaysia mengikut bidang, tahap pengajian, atau kata kunci. Berbincang dengan kaunselor untuk jadual yuran rasmi.",
+    "searchPlaceholder": "Cari nama program, universiti, atau bandar...",
+    "allSubjects": "Semua Bidang",
+    "allLevels": "Semua Tahap",
+    "foundCount": "{{count}} program ditemui",
+    "duration": "Tempoh",
+    "askCounselor": "Sahkan Yuran & Syarat",
+    "showMore": "Muat Lebih Banyak Program",
+    "noMatches": "Tiada program sepadan dengan penapis anda. Cuba kosongkan carian atau tanya kaunselor."
+  },
+  "tools": {
+    "eyebrow": "Alat Perancangan",
+    "title": "Penganggar Julat Kos & Langkah Visa",
+    "subtitle": "Anggarkan julat kos pengajian dan sara hidup dalam mata wang pilihan anda atau semak aliran kerja visa EMGS.",
+    "tabCost": "Penganggar Julat Kos",
+    "tabPrograms": "Penapis Program Pantas",
+    "tabVisa": "Langkah Visa EMGS",
+    "costTitle": "Julat Kos Pengajian & Sara Hidup Tahunan",
+    "costSubtitle": "Julat indikatif sahaja. Semua jumlah dibundarkan kepada julat dan mesti disahkan dengan kaunselor.",
+    "studyLevel": "Tahap Pengajian",
+    "livingStyle": "Gaya Penginapan di Malaysia",
+    "sharedHostel": "Penginapan Pelajar Berkongsi",
+    "privateStudio": "Bilik Persendirian / Studio",
+    "annualTuitionBand": "Anggaran Julat Yuran Tahunan",
+    "annualLivingBand": "Anggaran Julat Sara Hidup Tahunan",
+    "estimatedTotalBand": "Jumlah Anggaran Julat Tahunan",
+    "scholarshipsGeneric": "Biasiswa tersedia. Tanya kaunselor anda",
+    "applyWithCounselor": "Sahkan Kos Sebenar Dengan Kaunselor",
+    "visaTitle": "Ringkasan Pas Pelajar EMGS",
+    "visaSubtitle": "Ikuti langkah standard visa pelajar Malaysia dan semak status langsung di portal rasmi EMGS.",
+    "emgsPortalLink": "Buka Portal Rasmi EMGS",
+    "visaSteps": [
+      {
+        "step": "Langkah 1",
+        "title": "Surat Tawaran & Pengesahan Akademik",
+        "desc": "Hantar transkrip, salinan pasport, dan bukti bahasa Inggeris (IELTS atau IELTS Equivalent jika diterima) untuk pengeluaran Surat Tawaran rasmi."
+      },
+      {
+        "step": "Langkah 2",
+        "title": "Permohonan VAL EMGS",
+        "desc": "Universiti menghantar permohonan Visa Approval Letter (VAL) anda ke EMGS bersama perisytiharan kesihatan dan dokumen sokongan."
+      },
+      {
+        "step": "Langkah 3",
+        "title": "Kelulusan eVAL & Visa Kemasukan Tunggal",
+        "desc": "Setelah eVAL mencapai 70% di EMGS, mohon Single Entry Visa (SEV) sebelum menempah tiket penerbangan."
+      },
+      {
+        "step": "Langkah 4",
+        "title": "Ketibaan, Saringan Perubatan & Pas Pelajar",
+        "desc": "Lengkapkan pemeriksaan perubatan selepas tiba di Malaysia supaya universiti mengesahkan pelekat Pas Pelajar tahunan anda."
+      }
+    ]
+  },
+  "process": {
+    "eyebrow": "Cara 4U Education Berfungsi",
+    "title": "Perjalanan Kemasukan Berstruktur",
+    "subtitle": "Langkah jelas dari sesi kaunseling pertama hingga ketibaan di kampus.",
+    "steps": [
+      {
+        "num": "01",
+        "title": "Semakan Profil",
+        "desc": "Kongsi transkrip dan matlamat pengajian anda bersama kaunselor kemasukan."
+      },
+      {
+        "num": "02",
+        "title": "Permohonan Surat Tawaran",
+        "desc": "Sediakan dokumen disahkan dan hantar terus ke universiti pilihan anda."
+      },
+      {
+        "num": "03",
+        "title": "Pemprosesan Visa EMGS",
+        "desc": "Pantau status VAL anda melalui semakan rasmi EMGS."
+      },
+      {
+        "num": "04",
+        "title": "Pra-Berlepas & Ketibaan",
+        "desc": "Lengkapkan SEV, penyelarasan penerbangan, dan sokongan pendaftaran kampus."
+      }
+    ]
+  },
+  "checklist": {
+    "eyebrow": "Penyediaan Dokumen",
+    "title": "Senarai Semak Dokumen Permohonan",
+    "subtitle": "Tandakan item yang telah disediakan sebelum menghantar kepada kaunselor anda.",
+    "readyCount": "{{done}} daripada {{total}} sedia",
+    "reset": "Set Semula Senarai",
+    "counselorVerify": "Minta kaunselor menyemak salinan imbasan sebelum membuat sebarang bayaran universiti.",
+    "items": [
+      "Halaman biodata pasport sah (disyorkan baki sah minimum 18 bulan)",
+      "Sijil dan transkrip SSC / O-Level & HSC / A-Level",
+      "Transkrip ijazah Sarjana Muda / Sarjana (untuk pemohon pascasiswazah)",
+      "Foto pasport digital berlatar putih (spesifikasi EMGS)",
+      "Dokumen penguasaan bahasa Inggeris (IELTS atau IELTS Equivalent jika diterima)",
+      "Borang perisytiharan kesihatan EMGS yang lengkap"
+    ]
+  },
+  "visa": {
+    "eyebrow": "Maklumat Pengajian Malaysia",
+    "title": "Panduan Visa Malaysia Penting",
+    "subtitle": "Fakta utama mengenai tempoh EMGS, semakan selepas ketibaan, dan bajet sara hidup bulanan yang realistik di Malaysia.",
+    "emgsCta": "Semak Portal Rasmi EMGS",
+    "budgetTitle": "Bajet Bulanan Realistik di Malaysia",
+    "budgetSubtitle": "Anggaran julat perbelanjaan bulanan pelajar di Malaysia.",
+    "budgetItems": [
+      { "label": "Penginapan Pelajar", "minUsd": 140, "maxUsd": 280 },
+      { "label": "Makanan & Barangan Runcit", "minUsd": 110, "maxUsd": 190 },
+      { "label": "Pengangkutan Tempatan & Mudah Alih", "minUsd": 35, "maxUsd": 75 },
+      { "label": "Buku & Perbelanjaan Peribadi", "minUsd": 45, "maxUsd": 90 }
+    ],
+    "guides": [
+      {
+        "title": "Tempoh & Penjejakan VAL EMGS",
+        "summary": "Fahami cara EMGS menilai dokumen akademik serta imigresen dan pantau kemajuan melalui portal rasmi EMGS.",
+        "isEmgs": true
+      },
+      {
+        "title": "Penyediaan Single Entry Visa (SEV)",
+        "summary": "Selepas kelulusan eVAL, dapatkan Single Entry Visa anda melalui saluran visa rasmi sebelum berlepas.",
+        "isEmgs": false
+      },
+      {
+        "title": "Pemeriksaan Perubatan & Pas Pelajar",
+        "summary": "Lengkapkan pemeriksaan klinik EMGS dalam tempoh 7 hari bekerja selepas tiba di Malaysia untuk pengesahan Pas Pelajar.",
+        "isEmgs": true
+      }
+    ]
+  },
+  "stories": {
+    "eyebrow": "Ulasan Pelajar",
+    "title": "Apa Kata Pelajar Kami",
+    "subtitle": "Maklum balas daripada pelajar antarabangsa yang dibantu sepanjang proses kemasukan dan visa EMGS.",
+    "verifiedStudent": "Pelajar Disahkan",
+    "prevReview": "Ulasan sebelumnya",
+    "nextReview": "Ulasan seterusnya",
+    "items": [
+      {
+        "name": "Nusrat Jahan",
+        "detail": "Pelajar Sains Komputer di Malaysia",
+        "quote": "Kaunselor saya menyemak setiap transkrip sebelum penghantaran dan membimbing saya melalui setiap langkah EMGS dengan jelas."
+      },
+      {
+        "name": "Tanvir Hasan",
+        "detail": "Pelajar Pengurusan Perniagaan di Malaysia",
+        "quote": "Senarai semak dokumen yang jelas serta kemas kini telus memudahkan persiapan visa dan penerbangan saya."
+      },
+      {
+        "name": "Farhana Akter",
+        "detail": "Pelajar Sains Kesihatan di Malaysia",
+        "quote": "Daripada urusan surat tawaran hingga langkah selepas tiba di Malaysia, pasukan sentiasa responsif di WhatsApp."
+      }
+    ]
+  },
+  "faq": {
+    "eyebrow": "Soalan Lazim",
+    "title": "Soalan yang Kerap Ditanya",
+    "subtitle": "Jawapan mengenai syarat kemasukan, kriteria bahasa Inggeris, dan pemprosesan EMGS.",
+    "items": [
+      {
+        "q": "Bolehkah saya memohon tanpa sijil IELTS?",
+        "a": "Sesetengah universiti rakan kongsi Malaysia menerima IELTS Equivalent bergantung kepada bahasa pengantar terdahulu dan tahap pengajian anda. Sahkan dengan kaunselor sebelum memohon."
+      },
+      {
+        "q": "Adakah biasiswa tersedia untuk pelajar antarabangsa?",
+        "a": "Biasiswa tersedia. Tanya kaunselor anda untuk mengesahkan syarat kelayakan dan tarikh tutup terkini."
+      },
+      {
+        "q": "Berapa lamakah tempoh EMGS Visa Approval Letter (VAL)?",
+        "a": "Pemprosesan biasanya mengambil masa beberapa minggu bergantung kepada kelengkapan dokumen dan musim pengambilan. Anda boleh memantau status rasmi di portal EMGS."
+      },
+      {
+        "q": "Adakah angka yuran di laman ini muktamad?",
+        "a": "Tidak. Semua yuran pengajian dan kos sara hidup adalah julat anggaran. Sentiasa sahkan invois rasmi bersama kaunselor 4U Education."
+      }
+    ]
+  },
+  "footer": {
+    "tagline": "Kaunseling Kemasukan & Visa Pelajar Antarabangsa",
+    "malaysiaOffice": "Meja Malaysia: +60 19-424 0616",
+    "bangladeshOffice": "Pejabat Khulna, Bangladesh",
+    "emailLabel": "4ueducationbd@gmail.com",
+    "whatsappCta": "Kaunselor WhatsApp",
+    "teamLogin": "Log masuk pasukan",
+    "rights": "© {{year}} 4U Education. Hak cipta terpelihara."
+  },
+  "chat": {
+    "title": "Pembantu Kemasukan 4U",
+    "subtitle": "Maklumat am proses & EMGS",
+    "welcome": "Hai! Tanya tentang direktori universiti mengikut negara, dokumen diperlukan, atau langkah visa EMGS. Untuk pilihan universiti khusus, yuran tepat, atau biasiswa, sila hubungi kaunselor 4U Education.",
+    "placeholder": "Tanya tentang dokumen, pengambilan, atau EMGS...",
+    "send": "Hantar",
+    "openLabel": "Buka sembang pembantu kemasukan",
+    "closeLabel": "Tutup sembang",
+    "counselorCta": "Mesej Kaunselor di WhatsApp",
+    "starters": [
+      "Apakah dokumen yang diperlukan untuk memohon?",
+      "Bagaimanakah proses visa EMGS berfungsi?",
+      "Adakah universiti menerima IELTS Equivalent?"
+    ],
+    "fallbackReply": "Sila lihat direktori universiti mengikut negara di atas atau hubungi kaunselor 4U Education terus di WhatsApp untuk mengesahkan syarat rasmi, yuran dan biasiswa."
+  },
+  "auth": {
+    "modalTitle": "Portal 4U Education",
+    "tabStudent": "Pelajar",
+    "tabAgent": "Ejen",
+    "teamTitle": "Log Masuk Pasukan",
+    "teamSubtitle": "Hanya untuk pemilik dan kaunselor 4U Education yang dibenarkan.",
+    "signIn": "Log Masuk",
+    "createAccount": "Cipta Akaun",
+    "googleContinue": "Teruskan dengan Google",
+    "email": "Alamat E-mel",
+    "password": "Kata Laluan",
+    "fullName": "Nama Penuh",
+    "whatsapp": "Nombor WhatsApp",
+    "submitLogin": "Log Masuk",
+    "submitSignup": "Cipta Akaun Pelajar",
+    "signOut": "Log Keluar",
+    "roleStudent": "Akaun Pelajar",
+    "roleAgent": "Rakan Ejen",
+    "roleStaff": "Pasukan 4U",
+    "userIdLabel": "ID Akaun",
+    "pendingId": "Menunggu penetapan ID",
+    "verified": "Disahkan",
+    "studentPortalTitle": "Portal Pelajar",
+    "studentPortalDesc": "Semak ID akaun dan pertanyaan pengajian anda.",
+    "noApplications": "Anda belum menghantar sebarang pertanyaan lagi.",
+    "applyNow": "Mula Penilaian Kelayakan",
+    "close": "Tutup",
+    "errors": {
+      "generic": "Tidak dapat melengkapkan log masuk. Sila semak butiran anda dan cuba lagi.",
+      "invalidCreds": "E-mel atau kata laluan tidak sah. Sila cuba lagi.",
+      "emailInUse": "Akaun dengan e-mel ini sudah wujud. Cuba log masuk.",
+      "weakPassword": "Kata laluan mestilah sekurang-kurangnya 6 aksara.",
+      "teamOnly": "Log masuk ini terhad kepada ahli pasukan 4U Education yang dibenarkan."
+    }
+  },
+  "agent": {
+    "loginTab": "Log Masuk Ejen",
+    "registerTab": "Daftar sebagai Ejen",
+    "registeringAs": "Mendaftar sebagai",
+    "company": "Syarikat",
+    "individual": "Individu",
+    "nidNumber": "Nombor Kad Pengenalan (NID)",
+    "nidPlaceholder": "Masukkan nombor NID 10 hingga 17 digit",
+    "nidUpload": "Muat Naik Salinan NID (Imej atau PDF, maks 5 MB)",
+    "tradeLicenseNumber": "Nombor Lesen Perniagaan",
+    "tradeLicensePlaceholder": "Masukkan nombor lesen perniagaan rasmi",
+    "tradeLicenseUpload": "Muat Naik Lesen Perniagaan (Imej atau PDF, maks 5 MB)",
+    "requiredForCompany": "Wajib untuk pendaftaran Syarikat",
+    "optionalForIndividual": "Pilihan untuk pendaftaran Individu",
+    "fileHint": "Diterima: JPG, PNG, WebP atau PDF sehingga 5 MB.",
+    "selectedFile": "Dipilih: {{name}} ({{size}})",
+    "submitApplication": "Hantar Pendaftaran Ejen",
+    "statusPendingTitle": "Menunggu Kelulusan",
+    "statusPendingDesc": "Permohonan rakan ejen anda telah diterima dan sedang menunggu pengesahan 4U Education. Akses CRM dikunci sehingga akaun anda diluluskan.",
+    "statusApprovedTitle": "Akaun Ejen Diluluskan",
+    "statusApprovedDesc": "Akaun rakan kongsi anda aktif. Nyatakan ID Ejen anda apabila menyelaras fail pelajar bersama meja kemasukan kami.",
+    "statusRejectedTitle": "Permohonan Tidak Diluluskan",
+    "statusRejectedDesc": "Pendaftaran ejen anda tidak dapat diluluskan buat masa ini. Sila hubungi 4U Education untuk maklumat lanjut.",
+    "uploadNotice": "Dokumen pengesahan disemak dengan selamat dan disediakan untuk muat naik Firebase Storage disulitkan sebaik storan ejen diaktifkan (tidak pernah ditulis ke Firestore atau log).",
+    "errInvalidFileType": "Hanya fail JPG, PNG, WebP atau PDF dibenarkan.",
+    "errFileTooLarge": "Fail melebihi had saiz maksimum 5 MB.",
+    "errNidRequired": "Sila masukkan nombor NID yang sah.",
+    "errNidFileRequired": "Sila lampirkan salinan NID anda (Imej atau PDF, maks 5 MB).",
+    "errTradeRequired": "Nombor lesen perniagaan wajib diisi untuk pendaftaran Syarikat.",
+    "errTradeFileRequired": "Muat naik lesen perniagaan wajib untuk pendaftaran Syarikat."
+  }
+}

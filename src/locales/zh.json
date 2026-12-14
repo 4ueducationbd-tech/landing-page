@@ -1,0 +1,401 @@
+{
+  "meta": {
+    "title": "4U Education | 国际留学与升学申请咨询",
+    "description": "浏览马来西亚合作院校，评估留学申请资格，了解EMGS签证流程，并与4U Education升学顾问直接沟通。"
+  },
+  "nav": {
+    "home": "首页",
+    "apply": "资格评估",
+    "universities": "合作院校",
+    "programs": "专业课程",
+    "tools": "规划工具",
+    "checklist": "材料清单",
+    "visa": "签证指南",
+    "login": "登录",
+    "agentLogin": "代理登录",
+    "studentPortal": "学生中心",
+    "agentPortal": "代理中心",
+    "openCrm": "打开CRM",
+    "checkEligibility": "免费资格评估",
+    "language": "语言",
+    "currency": "货币",
+    "whatsapp": "WhatsApp",
+    "menu": "菜单"
+  },
+  "banner": {
+    "autoDetected": "当前正在以{{language}}显示本网站。",
+    "changeLanguage": "切换语言",
+    "dismiss": "关闭"
+  },
+  "currency": {
+    "label": "货币",
+    "ratesUpdated": "汇率更新于 {{date}}",
+    "estimatedNote": "仅供参考，请向顾问确认",
+    "estimatedAnnualTuition": "预估年学费区间",
+    "perYear": "/ 年",
+    "perMonth": "/ 月"
+  },
+  "countries": {
+    "Malaysia": "马来西亚",
+    "Turkey": "土耳其",
+    "Cyprus": "塞浦路斯"
+  },
+  "hero": {
+    "badge": "国际留学与升学咨询",
+    "titleLine1": "清晰透明的海外升学",
+    "titleLine2": "院校申请与签证指导",
+    "subtitle": "按国家浏览合作院校，评估学术申请条件，准备EMGS学生签证材料，并与4U Education升学顾问直接沟通。",
+    "ctaPrimary": "立即评估申请资格",
+    "ctaSecondary": "浏览合作院校",
+    "stat1Label": "合作院校",
+    "stat2Label": "已收录课程数量",
+    "stat3Label": "申请与签证服务",
+    "stat3Value": "全流程指导",
+    "stat4Label": "咨询服务中心",
+    "stat4Value": "马来西亚与孟加拉"
+  },
+  "form": {
+    "heading": "免费留学资格评估",
+    "subheading": "提交您的学术背景以联系顾问。我们将人工审核您的资料，并与院校核实官方入学要求。",
+    "step1": "学术背景",
+    "step2": "留学计划与联系方式",
+    "stepOf": "第 {{current}} 步，共 {{total}} 步",
+    "fullName": "姓名",
+    "fullNamePlaceholder": "请输入您的真实姓名",
+    "whatsapp": "WhatsApp号码",
+    "whatsappPlaceholder": "+86 / +60 / +880...",
+    "targetCountry": "意向留学国家",
+    "degreeLevel": "申请学位层次",
+    "gpa": "最新GPA / 均分",
+    "gpaScale": "GPA制式",
+    "gpaPlaceholder": "例如 4.25",
+    "englishStatus": "英语语言情况",
+    "englishIelts": "已考取雅思（IELTS）",
+    "englishEquivalent": "IELTS Equivalent",
+    "englishPlanning": "计划参加英语考试",
+    "englishNone": "暂未参加",
+    "budget": "预估年度预算区间",
+    "preferredField": "意向专业方向",
+    "preferredFieldPlaceholder": "例如 计算机科学、商科、医学、工程",
+    "intake": "意向入学季",
+    "counselingMode": "咨询方式",
+    "officeVisit": "库尔纳办公室面谈",
+    "onlineWhatsapp": "在线WhatsApp咨询",
+    "next": "下一步",
+    "back": "上一步",
+    "submit": "提交资格评估",
+    "submitting": "正在提交...",
+    "submittedTitle": "评估信息已收到",
+    "submittedSubtitle": "4U Education升学顾问将审核您的学术资料、确认官方入学条件，并通过WhatsApp与您联系。",
+    "referenceCode": "咨询编号",
+    "counselorFollowup": "本平台不使用自动院校排名——我们的顾问会直接与院校核实官方学费、名额及奖学金资格。",
+    "whatsappNow": "立即通过WhatsApp沟通",
+    "submitAnother": "提交新的评估",
+    "validationRequired": "请填写所有必填项。",
+    "validationWhatsapp": "请输入有效的WhatsApp电话号码。",
+    "validationGpa": "请在所选制式范围内输入有效的GPA。"
+  },
+  "universities": {
+    "eyebrow": "国家院校目录",
+    "title": "按国家浏览合作院校",
+    "subtitle": "按国家、城市和学位层次查看已收录的合作院校。所有学费均为估算区间，准确费用请与顾问确认。",
+    "listedCount": "已收录 {{count}} 所",
+    "allCities": "全部城市",
+    "allLevels": "全部学位层次",
+    "programsCount": "{{count}} 个课程",
+    "viewPrograms": "查看详情与课程",
+    "showAll": "查看其他院校",
+    "showFeatured": "仅显示重点合作院校",
+    "featuredLabel": "重点合作院校",
+    "scholarshipNote": "提供奖学金机会，请咨询您的顾问",
+    "ieltsEquivalent": "IELTS Equivalent",
+    "ieltsRequired": "需提供IELTS",
+    "todoTitle": "院校信息确认中",
+    "todoBody": "该合作院校的详细资料正由招生团队核实中。请联系顾问获取最新课程与费用说明。",
+    "emptyCountryTitle": "院校信息即将上线，请咨询顾问",
+    "emptyCountryBody": "我们正在核实{{country}}的官方合作院校名单。请联系招生团队了解最新申请选择。",
+    "talkToCounselor": "联系升学顾问",
+    "modalIntake": "常规入学季",
+    "modalPrograms": "代表课程",
+    "modalHighlights": "院校概况",
+    "modalApply": "咨询该院校申请",
+    "close": "关闭"
+  },
+  "unitarHighlight": {
+    "eyebrow": "重点奖学金信息",
+    "title": "UNITAR 国际学生奖学金",
+    "body": "TODO-CONTENT: UNITAR面向部分预科、大专、本科及研究生入学季的国际学生提供奖学金机会。具体申请条件、所需材料及当前截止日期请向4U Education顾问确认。",
+    "cta": "向顾问咨询UNITAR详情",
+    "todoTag": "详情请咨询顾问"
+  },
+  "programs": {
+    "eyebrow": "课程检索",
+    "title": "搜索已收录课程",
+    "subtitle": "按学科、学位层次或关键词筛选马来西亚课程。官方收费标准请联系顾问确认。",
+    "searchPlaceholder": "搜索课程名称、院校或城市...",
+    "allSubjects": "全部学科",
+    "allLevels": "全部层次",
+    "foundCount": "共找到 {{count}} 个课程",
+    "duration": "学制",
+    "askCounselor": "核实费用与要求",
+    "showMore": "加载更多课程",
+    "noMatches": "未找到符合条件的课程。请调整筛选条件或咨询顾问。"
+  },
+  "tools": {
+    "eyebrow": "留学规划工具",
+    "title": "费用区间估算与EMGS签证步骤",
+    "subtitle": "按所选货币估算留学及生活费用区间，或查看马来西亚EMGS签证流程。",
+    "tabCost": "费用区间估算",
+    "tabPrograms": "快速课程筛选",
+    "tabVisa": "EMGS签证步骤",
+    "costTitle": "年度学费与生活费区间",
+    "costSubtitle": "仅为参考区间，所有金额已按区间取整，实际费用须与顾问确认。",
+    "studyLevel": "学位层次",
+    "livingStyle": "马来西亚住宿方式",
+    "sharedHostel": "合租学生宿舍",
+    "privateStudio": "单人房 / 公寓单间",
+    "annualTuitionBand": "预估年学费区间",
+    "annualLivingBand": "预估年生活费区间",
+    "estimatedTotalBand": "预估年度总费用区间",
+    "scholarshipsGeneric": "提供奖学金机会，请咨询您的顾问",
+    "applyWithCounselor": "与顾问核实准确费用",
+    "visaTitle": "EMGS学生准证流程概览",
+    "visaSubtitle": "了解马来西亚学生签证标准节点，并在EMGS官方平台查询实时进度。",
+    "emgsPortalLink": "访问EMGS官方门户",
+    "visaSteps": [
+      {
+        "step": "第1步",
+        "title": "录取通知书与学历核验",
+        "desc": "提交成绩单、护照扫描件及英语证明（IELTS或在适用院校提交IELTS Equivalent）以获取官方录取通知书。"
+      },
+      {
+        "step": "第2步",
+        "title": "提交EMGS返签信（VAL）申请",
+        "desc": "院校将您的健康声明及支持材料一并提交至EMGS审核签证批准信（VAL）。"
+      },
+      {
+        "step": "第3步",
+        "title": "eVAL获批与单次入境签证",
+        "desc": "EMGS进度达到70%并签发eVAL后，在预订机票前申请单次入境签证（SEV）。"
+      },
+      {
+        "step": "第4步",
+        "title": "入境体检与学生准证贴签",
+        "desc": "抵达马来西亚后完成指定体检，由院校协助完成年度学生准证（Student Pass）贴签。"
+      }
+    ]
+  },
+  "process": {
+    "eyebrow": "服务流程",
+    "title": "清晰的申请路径",
+    "subtitle": "从首次咨询到抵达校园，每一步都有明确指引。",
+    "steps": [
+      {
+        "num": "01",
+        "title": "背景审核",
+        "desc": "与升学顾问沟通成绩背景及留学目标。"
+      },
+      {
+        "num": "02",
+        "title": "递交录取申请",
+        "desc": "核对申请材料并直接向意向院校提交申请。"
+      },
+      {
+        "num": "03",
+        "title": "EMGS签证办理",
+        "desc": "对照EMGS官方节点跟踪返签信（VAL）进度。"
+      },
+      {
+        "num": "04",
+        "title": "行前准备与入境",
+        "desc": "协助完成SEV办理、行程衔接与校园报到指引。"
+      }
+    ]
+  },
+  "checklist": {
+    "eyebrow": "材料准备",
+    "title": "申请材料清单",
+    "subtitle": "在发给顾问审核前，逐项勾选已准备好的申请材料。",
+    "readyCount": "已准备 {{done}} / {{total}} 项",
+    "reset": "重置清单",
+    "counselorVerify": "在缴纳任何院校费用前，请先让顾问核查扫描件是否符合要求。",
+    "items": [
+      "有效护照首页（建议有效期不少于18个月）",
+      "中学毕业证及成绩单（SSC/HSC或O/A-Level同等学历）",
+      "本科/硕士毕业证及成绩单（研究生申请者提供）",
+      "白底电子证件照（符合EMGS规格要求）",
+      "英语水平证明（IELTS或在适用院校提供IELTS Equivalent）",
+      "已填写的EMGS健康声明表"
+    ]
+  },
+  "visa": {
+    "eyebrow": "马来西亚留学信息",
+    "title": "马来西亚必备签证指南",
+    "subtitle": "涵盖EMGS审核周期、入境后检查以及马来西亚实用月度生活预算。",
+    "emgsCta": "查看EMGS官方门户",
+    "budgetTitle": "马来西亚实用月度生活预算",
+    "budgetSubtitle": "马来西亚国际学生月度生活开销预估区间。",
+    "budgetItems": [
+      { "label": "学生住宿", "minUsd": 140, "maxUsd": 280 },
+      { "label": "餐饮与日常采买", "minUsd": 110, "maxUsd": 190 },
+      { "label": "市内交通与通讯", "minUsd": 35, "maxUsd": 75 },
+      { "label": "书籍与个人杂费", "minUsd": 45, "maxUsd": 90 }
+    ],
+    "guides": [
+      {
+        "title": "EMGS VAL周期与进度追踪",
+        "summary": "了解EMGS如何审核学术与移民材料，并通过EMGS官方门户在线查看审批进度。",
+        "isEmgs": true
+      },
+      {
+        "title": "单次入境签证（SEV）准备",
+        "summary": "在eVAL获批后，出行前请通过官方签证渠道办理单次入境签证。",
+        "isEmgs": false
+      },
+      {
+        "title": "入境后体检与学生准证",
+        "summary": "抵达马来西亚后7个工作日内前往EMGS指定诊所完成体检，以完成学生准证贴签。",
+        "isEmgs": true
+      }
+    ]
+  },
+  "stories": {
+    "eyebrow": "学生评价",
+    "title": "听听我们的学生怎么说",
+    "subtitle": "来自通过我们完成申请与EMGS签证办理的国际学生评价。",
+    "verifiedStudent": "已认证学生",
+    "prevReview": "上一条评价",
+    "nextReview": "下一条评价",
+    "items": [
+      {
+        "name": "Nusrat Jahan",
+        "detail": "马来西亚计算机科学专业学生",
+        "quote": "递交前顾问逐项核对了我的成绩单，并在每个EMGS节点给予了非常清晰的说明。"
+      },
+      {
+        "name": "Tanvir Hasan",
+        "detail": "马来西亚商业管理专业学生",
+        "quote": "清晰的清单和及时的进度更新让我的签证和行前准备省心很多。"
+      },
+      {
+        "name": "Farhana Akter",
+        "detail": "马来西亚健康科学专业学生",
+        "quote": "从录取通知书到抵达马来西亚后的后续安排，团队在WhatsApp上始终响应迅速。"
+      }
+    ]
+  },
+  "faq": {
+    "eyebrow": "常见问题",
+    "title": "常见问题解答",
+    "subtitle": "关于入学条件、英语要求及EMGS签证办理的说明。",
+    "items": [
+      {
+        "q": "没有IELTS成绩可以申请吗？",
+        "a": "部分马来西亚合作院校会根据您此前的授课语言和申请层次接受IELTS Equivalent。递交申请前请向顾问确认。"
+      },
+      {
+        "q": "国际学生可以申请奖学金吗？",
+        "a": "提供奖学金机会，请咨询您的顾问以核实当前院校政策与截止日期。"
+      },
+      {
+        "q": "EMGS签证批准信（VAL）需要多久？",
+        "a": "根据材料完整度和申请高峰期不同，通常需要数周时间。您可以在EMGS官方门户查看审批状态。"
+      },
+      {
+        "q": "网站显示的学费是最终金额吗？",
+        "a": "不是。本网站展示的所有学费与生活费均为估算区间，正式缴费标准请始终以4U Education顾问确认的官方账单为准。"
+      }
+    ]
+  },
+  "footer": {
+    "tagline": "国际升学与学生签证咨询服务",
+    "malaysiaOffice": "马来西亚咨询台：+60 19-424 0616",
+    "bangladeshOffice": "孟加拉库尔纳办公室",
+    "emailLabel": "4ueducationbd@gmail.com",
+    "whatsappCta": "WhatsApp顾问",
+    "teamLogin": "团队登录",
+    "rights": "© {{year}} 4U Education 保留所有权利。"
+  },
+  "chat": {
+    "title": "4U 申请助手",
+    "subtitle": "常规流程与EMGS说明",
+    "welcome": "您好！您可以询问国家院校目录、所需材料或EMGS签证步骤。如需个性化院校咨询、准确学费或奖学金资格，请联系4U Education升学顾问。",
+    "placeholder": "咨询申请材料、入学季或EMGS流程...",
+    "send": "发送",
+    "openLabel": "打开申请助手对话",
+    "closeLabel": "关闭对话",
+    "counselorCta": "在WhatsApp上联系顾问",
+    "starters": [
+      "申请需要准备哪些材料？",
+      "EMGS签证流程是怎样的？",
+      "院校是否接受IELTS Equivalent？"
+    ],
+    "fallbackReply": "请先浏览上方的国家院校目录，或直接通过WhatsApp联系4U Education顾问确认官方入学要求、费用及奖学金情况。"
+  },
+  "auth": {
+    "modalTitle": "4U Education 门户",
+    "tabStudent": "学生",
+    "tabAgent": "代理",
+    "teamTitle": "团队登录",
+    "teamSubtitle": "仅限4U Education授权管理员及顾问使用。",
+    "signIn": "登录",
+    "createAccount": "注册账号",
+    "googleContinue": "使用Google继续",
+    "email": "电子邮箱",
+    "password": "密码",
+    "fullName": "姓名",
+    "whatsapp": "WhatsApp号码",
+    "submitLogin": "登录",
+    "submitSignup": "创建学生账号",
+    "signOut": "退出登录",
+    "roleStudent": "学生账号",
+    "roleAgent": "合作代理",
+    "roleStaff": "4U团队",
+    "userIdLabel": "账号ID",
+    "pendingId": "等待系统分配ID",
+    "verified": "已验证",
+    "studentPortalTitle": "学生中心",
+    "studentPortalDesc": "查看您的账号ID及已提交的留学咨询记录。",
+    "noApplications": "您尚未提交任何咨询记录。",
+    "applyNow": "开始资格评估",
+    "close": "关闭",
+    "errors": {
+      "generic": "无法完成登录，请核对信息后重试。",
+      "invalidCreds": "邮箱或密码错误，请重试。",
+      "emailInUse": "该邮箱已注册，请直接登录。",
+      "weakPassword": "密码长度至少为6位。",
+      "teamOnly": "此登录入口仅限4U Education授权团队成员。"
+    }
+  },
+  "agent": {
+    "loginTab": "代理登录",
+    "registerTab": "申请成为代理",
+    "registeringAs": "注册身份",
+    "company": "公司机构（Company）",
+    "individual": "个人代理（Individual）",
+    "nidNumber": "国民身份证（NID）号码",
+    "nidPlaceholder": "请输入10至17位NID号码",
+    "nidUpload": "上传NID扫描件（图片或PDF，最大5 MB）",
+    "tradeLicenseNumber": "营业执照编号",
+    "tradeLicensePlaceholder": "请输入官方营业执照编号",
+    "tradeLicenseUpload": "上传营业执照（图片或PDF，最大5 MB）",
+    "requiredForCompany": "公司注册必填",
+    "optionalForIndividual": "个人注册选填",
+    "fileHint": "支持格式：JPG、PNG、WebP或PDF，不超过5 MB。",
+    "selectedFile": "已选择：{{name}} ({{size}})",
+    "submitApplication": "提交代理注册申请",
+    "statusPendingTitle": "等待审核批准",
+    "statusPendingDesc": "您的合作代理申请已收到，正在等待4U Education审核。账号获批前CRM权限将保持锁定。",
+    "statusApprovedTitle": "代理账号已获批",
+    "statusApprovedDesc": "您的合作代理账号已激活。与招生团队对接学生资料时请提供您的代理ID。",
+    "statusRejectedTitle": "申请未获通过",
+    "statusRejectedDesc": "目前无法批准您的代理注册申请，请联系4U Education了解详情。",
+    "uploadNotice": "核验文件将在本地完成安全校验，并在后端代理存储开启后加密上传至Firebase Storage（绝不写入Firestore或日志）。",
+    "errInvalidFileType": "仅支持JPG、PNG、WebP或PDF格式文件。",
+    "errFileTooLarge": "文件大小超过5 MB上限。",
+    "errNidRequired": "请输入有效的国民身份证（NID）号码。",
+    "errNidFileRequired": "请上传您的NID副本（图片或PDF，最大5 MB）。",
+    "errTradeRequired": "选择公司注册时必须填写营业执照编号。",
+    "errTradeFileRequired": "选择公司注册时必须上传营业执照文件。"
+  }
+}

@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   limit,
   onSnapshot,
   query,
@@ -17,6 +18,7 @@ import {
   type AuditLogRecord,
   type LeadActivity,
   type LeadActivityType,
+  type LeadPiiRecord,
   type LeadRecord,
   type LeadStage,
   type LeadStatus,
@@ -38,7 +40,19 @@ function clampString(val: unknown, maxLen: number): string | undefined {
 }
 
 /**
- * Strips undefined/unknown keys so every Firestore write passes isValidLeadRecord() strictly.
+ * Produces a masked passport display string (e.g., A12345678 -> ****5678).
+ * Raw passport numbers are NEVER stored on /leads/{leadId}.
+ */
+export function maskPassportNumber(raw?: string | null): string | undefined {
+  if (!raw) return undefined;
+  const cleaned = String(raw).replace(/\s+/g, '').trim();
+  if (!cleaned) return undefined;
+  if (cleaned.length <= 4) return '****';
+  return `****${cleaned.slice(-4)}`.slice(0, 20);
+}
+
+/**
+ * Strips undefined/unknown keys (and raw passport_no) so every Firestore write passes isValidLeadRecord() strictly.
  */
 export function sanitizeLeadPayload(lead: Partial<LeadRecord>, ownerUid: string): LeadRecord {
   const now = new Date().toISOString();
@@ -60,13 +74,13 @@ export function sanitizeLeadPayload(lead: Partial<LeadRecord>, ownerUid: string)
         .map((u) => String(u).trim().slice(0, 120))
         .filter(Boolean)
         .slice(0, 10)
-    : ['Asia Pacific University (APU)', 'Management & Science University (MSU)'];
+    : [];
 
   const record: LeadRecord = {
     id,
     tenant_id: clampString(lead.tenant_id, 64) || '4u-education-bd',
     ownerUid: safeId(lead.ownerUid || ownerUid, 'USR'),
-    full_name: (clampString(lead.full_name, 100) || 'Unnamed Applicant'),
+    full_name: clampString(lead.full_name, 100) || 'Unnamed Applicant',
     whatsapp,
     target_country: 'Malaysia',
     degree_level: (['Foundation', 'Diploma', 'Bachelor', 'Master', 'PhD'] as const).includes(
@@ -76,7 +90,7 @@ export function sanitizeLeadPayload(lead: Partial<LeadRecord>, ownerUid: string)
       : 'Bachelor',
     gpa: Number.isFinite(Number(lead.gpa)) ? Math.min(5, Math.max(0, Number(lead.gpa))) : 4.0,
     gpa_scale: lead.gpa_scale === '4.0' ? '4.0' : '5.0',
-    english_status: clampString(lead.english_status, 60) || 'MOI Certificate',
+    english_status: clampString(lead.english_status, 60) || 'IELTS Equivalent',
     budget_usd: Number.isFinite(Number(lead.budget_usd))
       ? Math.min(200000, Math.max(0, Number(lead.budget_usd)))
       : 5500,
@@ -110,13 +124,13 @@ export function sanitizeLeadPayload(lead: Partial<LeadRecord>, ownerUid: string)
     updated_at: clampString(lead.updated_at, 40) || now,
   };
 
-  // Optional fields strictly matching firestore.rules allowlist
+  // Optional fields strictly matching firestore.rules allowlist (passport_masked only; never raw passport_no)
   const optionalStrings: Array<[keyof LeadRecord, number]> = [
     ['owner_email', 150],
     ['alt_phone', 25],
     ['email', 150],
     ['nationality', 80],
-    ['passport_no', 40],
+    ['passport_masked', 20],
     ['address', 300],
     ['city', 80],
     ['district', 80],
@@ -169,6 +183,75 @@ export async function writeAuditLog(
     await setDoc(doc(db, 'auditLogs', id), payload);
   } catch (error) {
     console.warn('Audit log write warning:', error);
+  }
+}
+
+/**
+ * Stores raw passport_no ONLY in the private subcollection `/leads/{leadId}/private/pii`
+ * (accessible only to Owner or the specifically assigned Counselor) and stores a masked preview on the lead.
+ */
+export async function saveLeadPassportToPrivatePii(
+  leadId: string,
+  rawPassport: string,
+  actor: User
+): Promise<string> {
+  const cleanLeadId = safeId(leadId, 'LD');
+  const cleanPassport = rawPassport.trim().slice(0, 40);
+  if (cleanPassport.length < 3) {
+    throw new Error('Passport number must be at least 3 characters.');
+  }
+
+  const now = new Date().toISOString();
+  const masked = maskPassportNumber(cleanPassport) || '****';
+  const piiPayload: LeadPiiRecord = {
+    leadId: cleanLeadId,
+    passport_no: cleanPassport,
+    updatedAt: now,
+    updatedBy: actor.uid,
+  };
+
+  const piiPath = `leads/${cleanLeadId}/private/pii`;
+  try {
+    await setDoc(doc(db, 'leads', cleanLeadId, 'private', 'pii'), piiPayload);
+    await updateDoc(doc(db, 'leads', cleanLeadId), {
+      passport_masked: masked,
+      updated_at: now,
+    });
+    await writeAuditLog(
+      actor,
+      'PASSPORT_UPDATE',
+      cleanLeadId,
+      `Updated private passport record (${masked})`
+    );
+    return masked;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, piiPath);
+  }
+}
+
+/**
+ * Reads raw passport_no from `/leads/{leadId}/private/pii` (enforced by Firestore rules:
+ * Owner or specifically assigned Counselor ONLY) and logs a PASSPORT_REVEAL audit entry.
+ */
+export async function revealLeadPassport(
+  leadId: string,
+  actor: User
+): Promise<string | null> {
+  const cleanLeadId = safeId(leadId, 'LD');
+  const piiPath = `leads/${cleanLeadId}/private/pii`;
+  try {
+    const snap = await getDoc(doc(db, 'leads', cleanLeadId, 'private', 'pii'));
+    await writeAuditLog(
+      actor,
+      'PASSPORT_REVEAL',
+      cleanLeadId,
+      `Revealed private passport record for lead ${cleanLeadId}`
+    );
+    if (!snap.exists()) return null;
+    const data = snap.data() as LeadPiiRecord;
+    return data.passport_no || null;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.GET, piiPath);
   }
 }
 
@@ -246,7 +329,6 @@ export async function updateLeadInFirestore(
     currentLead.ownerUid || actor.uid
   );
 
-  // Only pass explicitly changed fields to updateDoc to respect counselor affectedKeys rules
   const updatePayload: Record<string, unknown> = { updated_at: now };
   const candidateKeys = Object.keys(patch) as Array<keyof LeadRecord>;
   for (const k of candidateKeys) {
@@ -264,7 +346,6 @@ export async function updateLeadInFirestore(
   try {
     await updateDoc(doc(db, 'leads', currentLead.id), updatePayload);
 
-    // Automatically log timeline activities for stage, status, or assignment updates
     if (patch.lead_stage && patch.lead_stage !== currentLead.lead_stage) {
       await addLeadActivity(
         currentLead.id,
@@ -299,6 +380,7 @@ export async function updateLeadInFirestore(
 export async function deleteLeadInFirestore(leadId: string, actor: User): Promise<void> {
   const path = `leads/${leadId}`;
   try {
+    await deleteDoc(doc(db, 'leads', leadId, 'private', 'pii')).catch(() => undefined);
     await deleteDoc(doc(db, 'leads', leadId));
     await writeAuditLog(actor, 'DELETE_LEAD', leadId, `Deleted lead ${leadId}`);
   } catch (error) {
@@ -331,7 +413,6 @@ export function subscribeLeadsForUser(
   }
 
   if (role === 'counselor') {
-    // Merge counselor's assigned leads + unassigned pool without needing composite indexes
     let assignedMap = new Map<string, LeadRecord>();
     let unassignedMap = new Map<string, LeadRecord>();
     const emit = () => {
@@ -464,6 +545,11 @@ export function subscribeAuditLogs(
   );
 }
 
+/**
+ * Per-counselor isolated WhatsApp subscription:
+ * - Owner reads all counselor threads (up to 200 messages)
+ * - Counselor reads ONLY messages scoped to their own counselorUid (zero cross-counselor visibility)
+ */
 export function subscribeWhatsAppMessages(
   user: User,
   role: UserRole,
@@ -477,40 +563,20 @@ export function subscribeWhatsAppMessages(
     return onSnapshot(
       q,
       (snap) => onData(sortAsc(snap.docs.map((d) => d.data() as WhatsAppMessage))),
-      (error) => console.error('WhatsApp listener error:', error)
+      (error) => console.error('Owner WhatsApp listener error:', error)
     );
   }
-
-  let ownMap = new Map<string, WhatsAppMessage>();
-  let sharedMap = new Map<string, WhatsAppMessage>();
-  const emit = () => {
-    const merged = new Map<string, WhatsAppMessage>([...sharedMap, ...ownMap]);
-    onData(sortAsc(Array.from(merged.values())));
-  };
 
   const qOwn = query(
     collection(db, 'whatsapp_messages'),
     where('counselorUid', '==', user.uid),
-    limit(100)
+    limit(150)
   );
-  const qShared = query(
-    collection(db, 'whatsapp_messages'),
-    where('counselorUid', '==', 'shared'),
-    limit(100)
+  return onSnapshot(
+    qOwn,
+    (snap) => onData(sortAsc(snap.docs.map((d) => d.data() as WhatsAppMessage))),
+    (error) => console.error('Counselor WhatsApp listener error:', error)
   );
-
-  const unsub1 = onSnapshot(qOwn, (snap) => {
-    ownMap = new Map(snap.docs.map((d) => [d.id, d.data() as WhatsAppMessage]));
-    emit();
-  });
-  const unsub2 = onSnapshot(qShared, (snap) => {
-    sharedMap = new Map(snap.docs.map((d) => [d.id, d.data() as WhatsAppMessage]));
-    emit();
-  });
-  return () => {
-    unsub1();
-    unsub2();
-  };
 }
 
 export async function logWhatsAppMessageToFirestore(params: {
@@ -519,8 +585,14 @@ export async function logWhatsAppMessageToFirestore(params: {
   sender: 'student' | 'counselor';
   body: string;
   deliveryStatus: WhatsAppMessage['deliveryStatus'];
+  counselorUid: string;
   actor: User;
 }): Promise<WhatsAppMessage> {
+  const cleanCounselorUid = safeId(params.counselorUid, 'USR');
+  if (cleanCounselorUid === 'shared') {
+    throw new Error('WhatsApp threads must be scoped to a specific counselor UID.');
+  }
+
   const id = safeId(`WA-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, 'WA');
   const payload: WhatsAppMessage = {
     id,
@@ -528,7 +600,7 @@ export async function logWhatsAppMessageToFirestore(params: {
     phone: params.phone.slice(0, 25),
     sender: params.sender,
     body: params.body.trim().slice(0, 2000),
-    counselorUid: 'shared',
+    counselorUid: cleanCounselorUid,
     counselorName: (params.actor.displayName || params.actor.email?.split('@')[0] || 'Counselor').slice(0, 100),
     byUid: params.actor.uid,
     deliveryStatus: params.deliveryStatus,
@@ -672,15 +744,21 @@ export async function seedSampleLeadsToFirestore(actor: User): Promise<number> {
   return samples.length;
 }
 
+/**
+ * Exports leads to CSV with passport_masked ONLY (never exports raw passport numbers).
+ */
 export function exportLeadsToCsv(leads: LeadRecord[], actor?: User | null): void {
   const headers = [
     'lead_id',
+    'student_id',
+    'agent_id',
     'full_name',
     'whatsapp',
     'email',
     'nationality',
-    'passport_no',
+    'passport_masked',
     'city',
+    'target_country',
     'degree_level',
     'gpa',
     'gpa_scale',
@@ -697,7 +775,6 @@ export function exportLeadsToCsv(leads: LeadRecord[], actor?: User | null): void
     'lost_reason',
     'assignedToName',
     'nextFollowUpAt',
-    'recommended_universities',
     'notes',
     'created_at',
   ];
@@ -713,12 +790,15 @@ export function exportLeadsToCsv(leads: LeadRecord[], actor?: User | null): void
   const rows = leads.map((l) =>
     [
       l.id,
+      l.student_id || '',
+      l.agent_id || '',
       l.full_name,
       l.whatsapp,
       l.email || '',
       l.nationality || '',
-      l.passport_no || '',
+      l.passport_masked || '',
       l.city || '',
+      l.target_country || 'Malaysia',
       l.degree_level,
       l.gpa,
       l.gpa_scale,
@@ -735,7 +815,6 @@ export function exportLeadsToCsv(leads: LeadRecord[], actor?: User | null): void
       l.lost_reason || '',
       l.assignedToName || l.assignedTo || 'Unassigned',
       l.nextFollowUpAt || '',
-      l.recommended_universities.join(' | '),
       l.notes || '',
       l.created_at,
     ]
@@ -755,7 +834,7 @@ export function exportLeadsToCsv(leads: LeadRecord[], actor?: User | null): void
   URL.revokeObjectURL(url);
 
   if (actor) {
-    void writeAuditLog(actor, 'EXPORT_CSV', 'leads', `Exported ${leads.length} leads to CSV`);
+    void writeAuditLog(actor, 'EXPORT_CSV', 'leads', `Exported ${leads.length} leads to CSV (passports masked)`);
   }
 }
 
@@ -819,7 +898,7 @@ export async function importCsvRowsToFirestore(
   const knownLower = new Set([
     'name', 'full_name', 'full name', 'student name',
     'phone', 'whatsapp', 'mobile', 'contact',
-    'email', 'nationality', 'passport', 'passport_no',
+    'email', 'nationality', 'passport', 'passport_no', 'passport_masked',
     'city', 'district', 'address', 'degree', 'degree_level',
     'gpa', 'cgpa', 'english', 'ielts', 'english_status',
     'budget', 'budget_usd', 'intake', 'target_intake',
@@ -844,22 +923,24 @@ export async function importCsvRowsToFirestore(
 
     const rawGpa = Number(pick(row, ['gpa', 'cgpa']) || 4.0);
     const gpaScale = rawGpa > 4.0 ? '5.0' : '4.0';
+    const rawPassport = pick(row, ['passport_no', 'passport']);
+    const leadId = `LD-IMP-${Date.now().toString().slice(-6)}-${imported}`;
 
     await saveLeadToFirestore(
       {
-        id: `LD-IMP-${Date.now().toString().slice(-6)}-${imported}`,
+        id: leadId,
         full_name: fullName,
         whatsapp,
         email: pick(row, ['email']),
         nationality: pick(row, ['nationality']) || 'Bangladeshi',
-        passport_no: pick(row, ['passport_no', 'passport']),
+        passport_masked: maskPassportNumber(rawPassport),
         city: pick(row, ['city']) || 'Bangladesh',
         district: pick(row, ['district']),
         address: pick(row, ['address']),
         degree_level: (pick(row, ['degree_level', 'degree']) as LeadRecord['degree_level']) || 'Bachelor',
         gpa: Number.isFinite(rawGpa) ? rawGpa : 4.0,
         gpa_scale: gpaScale,
-        english_status: pick(row, ['english_status', 'ielts', 'english']) || 'MOI Certificate',
+        english_status: pick(row, ['english_status', 'ielts', 'english']) || 'IELTS Equivalent',
         budget_usd: Number(pick(row, ['budget_usd', 'budget']) || 5500),
         target_intake: pick(row, ['target_intake', 'intake']) || 'September 2026',
         preferred_field: pick(row, ['preferred_field', 'field', 'subject']) || 'Computer Science & AI',
@@ -873,6 +954,12 @@ export async function importCsvRowsToFirestore(
       },
       actor
     );
+
+    // Store raw passport exclusively in /leads/{leadId}/private/pii if provided in CSV
+    if (rawPassport && rawPassport.trim().length >= 3) {
+      await saveLeadPassportToPrivatePii(leadId, rawPassport, actor).catch(() => undefined);
+    }
+
     imported += 1;
   }
 

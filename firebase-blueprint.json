@@ -91,9 +91,9 @@
           "type": "string",
           "maxLength": 80
         },
-        "passport_no": {
+        "passport_masked": {
           "type": "string",
-          "maxLength": 40
+          "maxLength": 20
         },
         "address": {
           "type": "string",
@@ -280,9 +280,21 @@
         "updated_at"
       ]
     },
+    "LeadPii": {
+      "title": "LeadPii",
+      "description": "Isolated sensitive PII record (raw passport number) stored under /leads/{leadId}/private/pii. Readable and writable ONLY by Owner or the lead's specifically assigned Counselor.",
+      "type": "object",
+      "properties": {
+        "leadId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "passport_no": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" }
+      },
+      "required": ["leadId", "passport_no", "updatedAt", "updatedBy"]
+    },
     "LeadActivity": {
       "title": "LeadActivity",
-      "description": "Immutable CRM counselor interaction log (call, whatsapp, note, stage_change, assignment) stored under /leads/{leadId}/activities/{activityId}.",
+      "description": "Staff-only immutable CRM counselor interaction log (call, whatsapp, note, stage_change, assignment) stored under /leads/{leadId}/activities/{activityId}.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -390,13 +402,17 @@
       "schema": { "$ref": "#/entities/LeadRecord" },
       "description": "Student admissions leads & 7-stage pipeline records. Owner sees all; Counselors see assigned/unassigned; Students see only their own."
     },
+    "/leads/{leadId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/LeadPii" },
+      "description": "Isolated sensitive PII subcollection (docId == 'pii') storing raw passport_no. Accessible ONLY by Owner or the lead's assigned Counselor."
+    },
     "/leads/{leadId}/activities/{activityId}": {
       "schema": { "$ref": "#/entities/LeadActivity" },
-      "description": "Immutable counselor activity timeline linked to parent lead via Master Gate."
+      "description": "Staff-only immutable counselor activity timeline linked to parent lead via Master Gate."
     },
     "/whatsapp_messages/{messageId}": {
       "schema": { "$ref": "#/entities/WhatsAppMessageRecord" },
-      "description": "Immutable multi-counselor WhatsApp chat messages visible to Owner and assigned/shared Counselors."
+      "description": "Immutable per-counselor isolated WhatsApp chat messages visible to Owner and the owning Counselor only."
     },
     "/settings/{settingId}": {
       "schema": { "$ref": "#/entities/SettingsDoc" },

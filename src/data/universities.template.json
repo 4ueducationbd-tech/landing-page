@@ -1,0 +1,59 @@
+{
+  "_instructions": "Add verified partner universities for Turkey, Cyprus, or additional Malaysia entries here. Never include exact scholarship percentages or exact final tuition invoices — provide base USD estimates that the app automatically rounds into currency bands.",
+  "Turkey": [
+    {
+      "id": "example-turkey-uni-id",
+      "country": "Turkey",
+      "name": "Example University Name",
+      "shortName": "Short Name · Istanbul",
+      "city": "Istanbul",
+      "ranking": "Optional short academic focus",
+      "availableProgramsCount": 40,
+      "tuitionMinUsd": 3500,
+      "tuitionMaxUsd": 7500,
+      "minGpa4": 2.5,
+      "minGpa5": 3.5,
+      "minIelts": 5.5,
+      "englishRequirement": "IELTS Equivalent",
+      "levels": ["Bachelor", "Master", "PhD"],
+      "programs": [
+        "BSc Computer Engineering",
+        "BBA International Business"
+      ],
+      "intakeMonths": "February, September",
+      "image": "/src/assets/images/hero_malaysia_campus_1796720559421.jpg",
+      "highlightsEn": [
+        "Verified campus highlight 1",
+        "Verified campus highlight 2"
+      ]
+    }
+  ],
+  "Cyprus": [
+    {
+      "id": "example-cyprus-uni-id",
+      "country": "Cyprus",
+      "name": "Example Cyprus University Name",
+      "shortName": "Short Name · Nicosia",
+      "city": "Nicosia",
+      "ranking": "Optional short academic focus",
+      "availableProgramsCount": 30,
+      "tuitionMinUsd": 3000,
+      "tuitionMaxUsd": 6500,
+      "minGpa4": 2.5,
+      "minGpa5": 3.3,
+      "minIelts": 5.5,
+      "englishRequirement": "IELTS Equivalent",
+      "levels": ["Foundation", "Bachelor", "Master"],
+      "programs": [
+        "BSc Software Engineering",
+        "MBA Global Management"
+      ],
+      "intakeMonths": "February, September",
+      "image": "/src/assets/images/uni_sunway_campus_1796720559903.jpg",
+      "highlightsEn": [
+        "Verified campus highlight 1",
+        "Verified campus highlight 2"
+      ]
+    }
+  ]
+}

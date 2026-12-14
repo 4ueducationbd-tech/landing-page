@@ -2,25 +2,47 @@
 
 @layer base {
   :root {
-    --font-display: "Plus Jakarta Sans", "Hind Siliguri", system-ui, sans-serif;
-    --font-sans: "DM Sans", "Hind Siliguri", system-ui, sans-serif;
-    --font-bangla: "Hind Siliguri", "DM Sans", system-ui, sans-serif;
+    --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+    --font-sans: "DM Sans", system-ui, sans-serif;
+    --font-active-script: "DM Sans", system-ui, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, monospace;
   }
 
+  html, body {
+    overflow-x: clip;
+    max-width: 100%;
+  }
+
   body {
-    font-family: var(--font-sans);
+    font-family: var(--font-active-script, var(--font-sans));
     background-color: #ffffff;
     color: #0f172a;
   }
 
   h1, h2, h3, h4, .font-display {
+    font-family: var(--font-active-script, var(--font-display));
+  }
+
+  html[lang="en"] h1,
+  html[lang="en"] h2,
+  html[lang="en"] h3,
+  html[lang="en"] h4,
+  html[lang="en"] .font-display,
+  html[lang="ms"] h1,
+  html[lang="ms"] h2,
+  html[lang="ms"] h3,
+  html[lang="ms"] h4,
+  html[lang="ms"] .font-display {
     font-family: var(--font-display);
+  }
+
+  html[lang="ur"] body {
+    line-height: 1.9;
   }
 }
 
 .font-bangla {
-  font-family: var(--font-bangla);
+  font-family: var(--font-active-script, var(--font-sans));
 }
 
 .font-mono-nums {
@@ -61,8 +83,48 @@
   animation: neon-spin 3s linear infinite;
 }
 
+.review-neon-box {
+  position: relative;
+  border-radius: 1.15rem;
+  padding: 2.5px;
+  background: conic-gradient(
+    from var(--neon-angle),
+    #1d4ed8 0deg,
+    #38bdf8 70deg,
+    rgba(29, 78, 216, 0.35) 140deg,
+    #f97316 225deg,
+    #fb923c 280deg,
+    #fed7aa 315deg,
+    #1d4ed8 360deg
+  );
+  box-shadow:
+    0 0 28px rgba(249, 115, 22, 0.34),
+    0 0 42px rgba(29, 78, 216, 0.3),
+    0 18px 36px rgba(8, 56, 140, 0.24);
+  animation: neon-spin 4.2s linear infinite;
+}
+
+@keyframes review-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.review-slide-enter {
+  animation: review-fade-in 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .orange-neon-box {
+  .orange-neon-box,
+  .review-neon-box {
+    animation: none;
+  }
+  .review-slide-enter {
     animation: none;
   }
   .spotlight-card {

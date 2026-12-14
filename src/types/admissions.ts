@@ -1,4 +1,5 @@
-export type Language = 'en' | 'bn';
+export type Language = 'en' | 'bn' | 'hi' | 'ta' | 'ms' | 'ur' | 'ja' | 'zh';
+export type StudyCountry = 'Malaysia' | 'Turkey' | 'Cyprus';
 
 export const LEAD_STAGES = [
   'New Application',
@@ -26,9 +27,11 @@ export type GpaScale = '5.0' | '4.0';
 export type CounselingMode = 'Khulna Office Visit' | 'Online WhatsApp Consultation';
 export type Temperature = 'Hot' | 'Warm' | 'Cold';
 
-// Staff-only CRM roles active now; structured so 'student' role can be enabled later
 export type StaffRole = 'owner' | 'counselor';
-export type UserRole = StaffRole | 'student';
+export type UserRole = StaffRole | 'student' | 'agent';
+export type AgentApprovalStatus = 'pending' | 'approved' | 'rejected';
+export type AgentRegistrationType = 'company' | 'individual';
+export type EnglishRequirementType = 'IELTS Equivalent' | 'IELTS Required' | null;
 
 export interface ScoreBreakdown {
   academicFit: number;
@@ -40,6 +43,10 @@ export interface ScoreBreakdown {
 
 export interface University {
   id: string;
+  country: StudyCountry;
+  featuredOrder?: number;
+  isTodo?: boolean;
+  todoNote?: string;
   name: string;
   shortName: string;
   city: string;
@@ -52,6 +59,7 @@ export interface University {
   minGpa5: number;
   minIelts: number;
   acceptsMoi: boolean;
+  englishRequirement: EnglishRequirementType;
   levels: DegreeLevel[];
   programs: string[];
   scholarship: string;
@@ -66,6 +74,7 @@ export interface ProgramCatalogItem {
   title: string;
   universityId: string;
   universityName: string;
+  country?: StudyCountry;
   city: string;
   level: DegreeLevel;
   rawLevel?: string;
@@ -86,6 +95,9 @@ export interface AuthSessionUser {
   active?: boolean;
   emailVerified: boolean;
   provider: 'firebase' | 'portal';
+  memberCode?: string;
+  agentStatus?: AgentApprovalStatus;
+  agentType?: AgentRegistrationType;
 }
 
 export interface LeadRecord {
@@ -93,17 +105,19 @@ export interface LeadRecord {
   tenant_id: string;
   ownerUid?: string;
   owner_email?: string;
+  student_id?: string;
+  agent_id?: string;
   full_name: string;
   whatsapp: string;
   alt_phone?: string;
   email?: string;
   nationality?: string;
-  passport_no?: string;
+  passport_masked?: string;
   address?: string;
   city?: string;
   district?: string;
   contact_method?: string;
-  target_country: 'Malaysia';
+  target_country: StudyCountry;
   degree_level: DegreeLevel;
   highest_qualification?: string;
   fields_of_study?: string;
@@ -150,6 +164,9 @@ export interface UserProfileRecord {
   active: boolean;
   whatsapp?: string;
   preferredLanguage?: Language;
+  memberCode?: string;
+  agentStatus?: AgentApprovalStatus;
+  agentType?: AgentRegistrationType;
   createdAt: string;
   updatedAt: string;
 }
@@ -174,6 +191,13 @@ export interface LeadActivity {
   byUid: string;
   byName?: string;
   createdAt: string;
+}
+
+export interface LeadPiiRecord {
+  leadId: string;
+  passport_no: string;
+  updatedAt: string;
+  updatedBy: string;
 }
 
 export interface ExtractedSlots {

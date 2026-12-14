@@ -1,0 +1,401 @@
+{
+  "meta": {
+    "title": "4U Education | 海外留学・入学カウンセリング",
+    "description": "マレーシアの提携大学を確認し、出願資格チェック、EMGSビザ手順の確認、4U Educationカウンセラーへの相談ができます。"
+  },
+  "nav": {
+    "home": "ホーム",
+    "apply": "資格チェック",
+    "universities": "大学一覧",
+    "programs": "専攻一覧",
+    "tools": "ツール",
+    "checklist": "書類リスト",
+    "visa": "ビザガイド",
+    "login": "ログイン",
+    "agentLogin": "エージェントログイン",
+    "studentPortal": "学生ポータル",
+    "agentPortal": "エージェントポータル",
+    "openCrm": "CRMを開く",
+    "checkEligibility": "出願資格チェック",
+    "language": "言語",
+    "currency": "通貨",
+    "whatsapp": "WhatsApp",
+    "menu": "メニュー"
+  },
+  "banner": {
+    "autoDetected": "このサイトは{{language}}で表示されています。",
+    "changeLanguage": "言語を変更",
+    "dismiss": "閉じる"
+  },
+  "currency": {
+    "label": "通貨",
+    "ratesUpdated": "レート更新日: {{date}}",
+    "estimatedNote": "概算です。カウンセラーにご確認ください",
+    "estimatedAnnualTuition": "年間授業料の目安",
+    "perYear": "/ 年",
+    "perMonth": "/ 月"
+  },
+  "countries": {
+    "Malaysia": "マレーシア",
+    "Turkey": "トルコ",
+    "Cyprus": "キプロス"
+  },
+  "hero": {
+    "badge": "海外大学進学カウンセリング",
+    "titleLine1": "明確な出願とビザ案内で",
+    "titleLine2": "海外進学をサポート",
+    "subtitle": "国別の提携大学を確認し、出願資格の目安やEMGSビザ書類を準備したうえで、4U Educationのカウンセラーへ直接ご相談いただけます。",
+    "ctaPrimary": "出願資格をチェック",
+    "ctaSecondary": "大学一覧を見る",
+    "stat1Label": "提携大学数",
+    "stat2Label": "掲載プログラム数",
+    "stat3Label": "出願・ビザサポート",
+    "stat3Value": "一貫対応",
+    "stat4Label": "相談オフィス",
+    "stat4Value": "マレーシア & BD"
+  },
+  "form": {
+    "heading": "無料留学資格チェック",
+    "subheading": "学歴情報を共有いただくと、カウンセラーが内容を確認し公式な出願要件をご案内します。",
+    "step1": "学歴プロフィール",
+    "step2": "留学計画と連絡先",
+    "stepOf": "ステップ {{current}} / {{total}}",
+    "fullName": "氏名",
+    "fullNamePlaceholder": "フルネームを入力してください",
+    "whatsapp": "WhatsApp番号",
+    "whatsappPlaceholder": "+81 / +60 / +880...",
+    "targetCountry": "希望留学先",
+    "degreeLevel": "希望学位レベル",
+    "gpa": "最新のGPA / CGPA",
+    "gpaScale": "GPA基準",
+    "gpaPlaceholder": "例: 4.25",
+    "englishStatus": "英語力証明",
+    "englishIelts": "IELTS取得済み",
+    "englishEquivalent": "IELTS Equivalent",
+    "englishPlanning": "英語試験を受験予定",
+    "englishNone": "未受験",
+    "budget": "年間予算の目安レンジ",
+    "preferredField": "希望専攻分野",
+    "preferredFieldPlaceholder": "例: コンピュータサイエンス、ビジネス、医学、工学",
+    "intake": "希望入学時期",
+    "counselingMode": "希望相談方法",
+    "officeVisit": "クルナオフィス来社相談",
+    "onlineWhatsapp": "オンラインWhatsApp相談",
+    "next": "次へ",
+    "back": "戻る",
+    "submit": "資格チェックを送信",
+    "submitting": "送信中...",
+    "submittedTitle": "お問い合わせを受け付けました",
+    "submittedSubtitle": "4U Educationのカウンセラーが学歴情報を確認し、公式な出願条件を精査のうえWhatsAppでご連絡いたします。",
+    "referenceCode": "受付番号",
+    "counselorFollowup": "自動ランキングは使用していません。カウンセラーが大学と公式な学費・募集枠・奨学金要件を直接確認します。",
+    "whatsappNow": "今すぐWhatsAppで相談",
+    "submitAnother": "別の相談を送信",
+    "validationRequired": "必須項目をすべて入力してください。",
+    "validationWhatsapp": "有効なWhatsApp番号を入力してください。",
+    "validationGpa": "選択した基準内の有効なGPAを入力してください。"
+  },
+  "universities": {
+    "eyebrow": "国別大学ディレクトリ",
+    "title": "国別提携大学一覧",
+    "subtitle": "国・都市・学位レベル別に掲載提携大学をご覧いただけます。記載の授業料は概算レンジですので正確な金額はカウンセラーにご確認ください。",
+    "listedCount": "{{count}}校掲載",
+    "allCities": "すべての都市",
+    "allLevels": "すべての学位レベル",
+    "programsCount": "{{count}} プログラム",
+    "viewPrograms": "詳細・専攻を見る",
+    "showAll": "その他の大学を見る",
+    "showFeatured": "主要提携校のみ表示",
+    "featuredLabel": "主要提携校",
+    "scholarshipNote": "奨学金制度あり。カウンセラーにお問い合わせください",
+    "ieltsEquivalent": "IELTS Equivalent",
+    "ieltsRequired": "IELTS必須",
+    "todoTitle": "詳細確認中",
+    "todoBody": "この提携大学の詳細は現在確認中です。最新の専攻や学費についてはカウンセラーへお問い合わせください。",
+    "emptyCountryTitle": "大学情報は近日公開予定です。カウンセラーにご相談ください",
+    "emptyCountryBody": "現在、{{country}}の公式提携大学情報を確認しています。最新の選択肢については出願窓口までお問い合わせください。",
+    "talkToCounselor": "カウンセラーに相談",
+    "modalIntake": "主な入学時期",
+    "modalPrograms": "主なプログラム例",
+    "modalHighlights": "基本情報",
+    "modalApply": "この大学について問い合わせる",
+    "close": "閉じる"
+  },
+  "unitarHighlight": {
+    "eyebrow": "注目の奨学金情報",
+    "title": "UNITAR 留学生向け奨学金",
+    "body": "TODO-CONTENT: UNITARでは対象のファウンデーション、ディプロマ、学士、修士課程において留学生向け奨学金制度が用意されています。申請条件・必要書類・締切については4U Educationのカウンセラーへご確認ください。",
+    "cta": "UNITARについてカウンセラーに聞く",
+    "todoTag": "詳細はカウンセラー経由"
+  },
+  "programs": {
+    "eyebrow": "専攻検索",
+    "title": "掲載プログラムを検索",
+    "subtitle": "分野・学位レベル・キーワードでマレーシアのコースを絞り込めます。公式な学費明細はカウンセラーへご確認ください。",
+    "searchPlaceholder": "専攻名・大学名・都市名で検索...",
+    "allSubjects": "すべての分野",
+    "allLevels": "すべてのレベル",
+    "foundCount": "{{count}} 件のプログラム",
+    "duration": "修業年限",
+    "askCounselor": "学費・要件を確認",
+    "showMore": "さらに表示",
+    "noMatches": "条件に一致するプログラムがありません。検索条件を変更するかカウンセラーへご相談ください。"
+  },
+  "tools": {
+    "eyebrow": "留学計画ツール",
+    "title": "費用レンジ試算 & EMGSビザ手順",
+    "subtitle": "選択した通貨で学費・生活費の目安レンジを確認し、EMGS学生ビザの流れをチェックできます。",
+    "tabCost": "費用レンジ試算",
+    "tabPrograms": "クイック専攻検索",
+    "tabVisa": "EMGSビザ手順",
+    "costTitle": "年間学費・生活費の目安レンジ",
+    "costSubtitle": "あくまで参考レンジです。正確な費用は必ずカウンセラーにご確認ください。",
+    "studyLevel": "学位レベル",
+    "livingStyle": "マレーシアでの滞在タイプ",
+    "sharedHostel": "シェア型学生寮",
+    "privateStudio": "個室・スタジオタイプ",
+    "annualTuitionBand": "年間授業料の目安レンジ",
+    "annualLivingBand": "年間生活費の目安レンジ",
+    "estimatedTotalBand": "年間合計の目安レンジ",
+    "scholarshipsGeneric": "奨学金制度あり。カウンセラーにお問い合わせください",
+    "applyWithCounselor": "カウンセラーに正確な費用を確認",
+    "visaTitle": "EMGS学生パスの流れ",
+    "visaSubtitle": "マレーシア学生ビザの標準ステップを確認し、公式EMGSポータルで進捗を追跡してください。",
+    "emgsPortalLink": "公式EMGSポータルを開く",
+    "visaSteps": [
+      {
+        "step": "ステップ1",
+        "title": "入学許可書と書類確認",
+        "desc": "成績証明書、パスポート写し、英語証明（IELTSまたは認定校ではIELTS Equivalent）を提出し、公式オファーレターを取得します。"
+      },
+      {
+        "step": "ステップ2",
+        "title": "EMGS VAL申請",
+        "desc": "大学が健康申告書および関連書類とともにビザ承認レター（VAL）をEMGSへ申請します。"
+      },
+      {
+        "step": "ステップ3",
+        "title": "eVAL承認とシングルエントリービザ",
+        "desc": "EMGSでeVALが70%に達したら、渡航手配の前にシングルエントリービザ（SEV）を申請します。"
+      },
+      {
+        "step": "ステップ4",
+        "title": "入国・健康診断・学生パス発給",
+        "desc": "マレーシア到着後に所定の健康診断を受診し、大学経由で学生パスステッカーの発給を完了します。"
+      }
+    ]
+  },
+  "process": {
+    "eyebrow": "4U Educationの流れ",
+    "title": "ステップ別の出願サポート",
+    "subtitle": "初回相談からキャンパス到着まで分かりやすくご案内します。",
+    "steps": [
+      {
+        "num": "01",
+        "title": "プロフィール確認",
+        "desc": "成績書類と希望進路をカウンセラーへ共有します。"
+      },
+      {
+        "num": "02",
+        "title": "入学許可書申請",
+        "desc": "確認済み書類を整え、希望大学へ直接出願します。"
+      },
+      {
+        "num": "03",
+        "title": "EMGSビザ手続き",
+        "desc": "公式EMGSの進捗ステップに沿ってVAL状況を確認します。"
+      },
+      {
+        "num": "04",
+        "title": "渡航準備と到着",
+        "desc": "SEV手続き、渡航調整、現地受け入れ案内を行います。"
+      }
+    ]
+  },
+  "checklist": {
+    "eyebrow": "出願書類の準備",
+    "title": "出願書類チェックリスト",
+    "subtitle": "カウンセラーへ提出する前に準備できた書類にチェックを入れてください。",
+    "readyCount": "{{total}} 件中 {{done}} 件準備完了",
+    "reset": "リストをリセット",
+    "counselorVerify": "学費を支払う前に、スキャンデータをカウンセラーに確認してもらってください。",
+    "items": [
+      "有効なパスポートの顔写真ページ（残存有効期間18か月以上推奨）",
+      "高校卒業証明書および成績証明書（SSC/HSC・O/Aレベル相当）",
+      "大学の卒業・成績証明書（大学院志望者のみ）",
+      "白背景のデジタル証明写真（EMGS規定サイズ）",
+      "英語力証明書類（IELTSまたは認定校ではIELTS Equivalent）",
+      "記入済みのEMGS健康申告書"
+    ]
+  },
+  "visa": {
+    "eyebrow": "マレーシア留学情報",
+    "title": "マレーシア必須ビザガイド",
+    "subtitle": "EMGS審査スケジュール、入国後手続き、マレーシアでの現実的な月額生活費の目安。",
+    "emgsCta": "公式EMGSポータルを確認",
+    "budgetTitle": "マレーシアでの現実的な月額予算",
+    "budgetSubtitle": "マレーシアにおける留学生の月額生活費レンジ目安。",
+    "budgetItems": [
+      { "label": "学生滞在費", "minUsd": 140, "maxUsd": 280 },
+      { "label": "食費・日用品", "minUsd": 110, "maxUsd": 190 },
+      { "label": "交通費・通信費", "minUsd": 35, "maxUsd": 75 },
+      { "label": "教材・その他雑費", "minUsd": 45, "maxUsd": 90 }
+    ],
+    "guides": [
+      {
+        "title": "EMGS VALの所要期間と進捗確認",
+        "summary": "EMGSによる学歴・入国審査の流れを確認し、公式EMGSポータルで申請状況を確認できます。",
+        "isEmgs": true
+      },
+      {
+        "title": "シングルエントリービザ（SEV）の準備",
+        "summary": "eVAL承認後、出発前に正規のビザ窓口にてシングルエントリービザを取得します。",
+        "isEmgs": false
+      },
+      {
+        "title": "到着後の健康診断と学生パス",
+        "summary": "学生パス取得のため、マレーシア入国後7営業日以内に指定クリニックでEMGS健康診断を受けます。",
+        "isEmgs": true
+      }
+    ]
+  },
+  "stories": {
+    "eyebrow": "学生レビュー",
+    "title": "留学生の声",
+    "subtitle": "出願とEMGSビザ手続きをサポートした留学生からの声。",
+    "verifiedStudent": "認証済み学生",
+    "prevReview": "前のレビュー",
+    "nextReview": "次のレビュー",
+    "items": [
+      {
+        "name": "Nusrat Jahan",
+        "detail": "マレーシア・コンピュータサイエンス専攻",
+        "quote": "提出前にカウンセラーがすべての書類を確認してくれ、EMGSの各段階でも迷わず進められました。"
+      },
+      {
+        "name": "Tanvir Hasan",
+        "detail": "マレーシア・経営学専攻",
+        "quote": "分かりやすい書類チェックリストと透明な進捗案内のおかげで、ビザと渡航準備がスムーズでした。"
+      },
+      {
+        "name": "Farhana Akter",
+        "detail": "マレーシア・保健科学専攻",
+        "quote": "オファーレターからマレーシア到着後の手続きまで、WhatsAppで丁寧にフォローしてもらえました。"
+      }
+    ]
+  },
+  "faq": {
+    "eyebrow": "よくある質問",
+    "title": "よくあるご質問",
+    "subtitle": "出願条件、英語要件、EMGSビザ手続きに関する回答。",
+    "items": [
+      {
+        "q": "IELTSスコアがなくても出願できますか？",
+        "a": "一部のマレーシア提携大学では、これまでの履修言語や学位レベルに応じてIELTS Equivalentが認められます。出願前にカウンセラーへご確認ください。"
+      },
+      {
+        "q": "留学生向けの奨学金はありますか？",
+        "a": "奨学金制度あり。最新の応募要件や締切についてはカウンセラーにお問い合わせください。"
+      },
+      {
+        "q": "EMGSのビザ承認レター（VAL）にはどのくらいかかりますか？",
+        "a": "書類の整備状況や入学時期の混雑具合により通常数週間かかります。公式EMGSポータルで進捗を確認できます。"
+      },
+      {
+        "q": "サイトに掲載されている学費は確定金額ですか？",
+        "a": "いいえ。記載されている学費・生活費はすべて概算レンジです。公式な請求額は必ず4U Educationカウンセラーにご確認ください。"
+      }
+    ]
+  },
+  "footer": {
+    "tagline": "海外大学出願・学生ビザカウンセリング",
+    "malaysiaOffice": "マレーシア窓口: +60 19-424 0616",
+    "bangladeshOffice": "バングラデシュ・クルナオフィス",
+    "emailLabel": "4ueducationbd@gmail.com",
+    "whatsappCta": "WhatsAppカウンセラー",
+    "teamLogin": "チームログイン",
+    "rights": "© {{year}} 4U Education. All rights reserved."
+  },
+  "chat": {
+    "title": "4U 出願ヘルパー",
+    "subtitle": "一般的な手順・EMGS案内",
+    "welcome": "こんにちは！国別大学一覧、必要書類、EMGSビザ手順についてご質問ください。個別の大学相談・正確な学費・奨学金については4U Educationカウンセラーへ直接お問い合わせください。",
+    "placeholder": "書類・入学時期・EMGSについて入力...",
+    "send": "送信",
+    "openLabel": "出願ヘルパーチャットを開く",
+    "closeLabel": "チャットを閉じる",
+    "counselorCta": "WhatsAppでカウンセラーに連絡",
+    "starters": [
+      "出願に必要な書類は何ですか？",
+      "EMGSビザの手続きはどのように進みますか？",
+      "IELTS Equivalentは認められますか？"
+    ],
+    "fallbackReply": "上部の国別大学一覧をご確認いただくか、公式な出願条件・学費・奨学金についてWhatsAppで4U Educationカウンセラーへ直接お問い合わせください。"
+  },
+  "auth": {
+    "modalTitle": "4U Education ポータル",
+    "tabStudent": "学生",
+    "tabAgent": "エージェント",
+    "teamTitle": "チームログイン",
+    "teamSubtitle": "認可された4U Education管理者・カウンセラー専用です。",
+    "signIn": "サインイン",
+    "createAccount": "アカウント作成",
+    "googleContinue": "Googleで続行",
+    "email": "メールアドレス",
+    "password": "パスワード",
+    "fullName": "氏名",
+    "whatsapp": "WhatsApp番号",
+    "submitLogin": "サインイン",
+    "submitSignup": "学生アカウントを作成",
+    "signOut": "サインアウト",
+    "roleStudent": "学生アカウント",
+    "roleAgent": "エージェントパートナー",
+    "roleStaff": "4Uチーム",
+    "userIdLabel": "アカウントID",
+    "pendingId": "ID発行待ち",
+    "verified": "認証済み",
+    "studentPortalTitle": "学生ポータル",
+    "studentPortalDesc": "アカウントIDと送信済みの相談履歴を確認できます。",
+    "noApplications": "まだお問い合わせを送信していません。",
+    "applyNow": "資格チェックを開始",
+    "close": "閉じる",
+    "errors": {
+      "generic": "サインインできませんでした。入力内容をご確認のうえ再試行してください。",
+      "invalidCreds": "メールアドレスまたはパスワードが正しくありません。",
+      "emailInUse": "このメールアドレスは既に登録されています。サインインしてください。",
+      "weakPassword": "パスワードは6文字以上で設定してください。",
+      "teamOnly": "このログインは認可された4U Educationチームメンバー専用です。"
+    }
+  },
+  "agent": {
+    "loginTab": "エージェントサインイン",
+    "registerTab": "エージェント登録",
+    "registeringAs": "登録区分",
+    "company": "法人（Company）",
+    "individual": "個人（Individual）",
+    "nidNumber": "国民ID（NID）番号",
+    "nidPlaceholder": "10〜17桁のNID番号を入力",
+    "nidUpload": "NID写しをアップロード（画像またはPDF、最大5MB）",
+    "tradeLicenseNumber": "営業許可証（Trade License）番号",
+    "tradeLicensePlaceholder": "公式の営業許可証番号を入力",
+    "tradeLicenseUpload": "営業許可証をアップロード（画像またはPDF、最大5MB）",
+    "requiredForCompany": "法人登録の場合は必須",
+    "optionalForIndividual": "個人登録の場合は任意",
+    "fileHint": "対応形式: JPG、PNG、WebP、PDF（最大5MB）。",
+    "selectedFile": "選択中: {{name}} ({{size}})",
+    "submitApplication": "エージェント登録を申請",
+    "statusPendingTitle": "承認待ち",
+    "statusPendingDesc": "エージェント申請を受け付けました。4U Educationによる審査が完了するまでCRMへのアクセスはロックされています。",
+    "statusApprovedTitle": "エージェント承認済み",
+    "statusApprovedDesc": "パートナーアカウントが有効です。学生の出願調整時にエージェントIDをお知らせください。",
+    "statusRejectedTitle": "申請は承認されませんでした",
+    "statusRejectedDesc": "現在エージェント登録を承認できませんでした。詳細は4U Educationまでお問い合わせください。",
+    "uploadNotice": "本人確認書類は安全に検証され、承認済みFirebase Storageの有効化後に暗号化アップロードされます（Firestoreやログには記録されません）。",
+    "errInvalidFileType": "JPG、PNG、WebP、またはPDFファイルのみアップロードできます。",
+    "errFileTooLarge": "ファイルサイズが上限の5MBを超えています。",
+    "errNidRequired": "有効な国民ID（NID）番号を入力してください。",
+    "errNidFileRequired": "NIDの写しを添付してください（画像またはPDF、最大5MB）。",
+    "errTradeRequired": "法人登録の場合は営業許可証番号が必要です。",
+    "errTradeFileRequired": "法人登録の場合は営業許可証のアップロードが必要です。"
+  }
+}
