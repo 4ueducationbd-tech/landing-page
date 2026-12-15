@@ -109,6 +109,27 @@ export const COUNTRY_TO_LANGUAGE: Record<string, Language> = {
   TW: 'zh',
 };
 
+/**
+ * Fallback IANA timezone -> ISO country code map (zero external calls).
+ * Used when /api/geo returns local/unmapped proxy headers (e.g. Cloud Run preview proxy).
+ */
+export const TIMEZONE_TO_COUNTRY: Record<string, string> = {
+  'Asia/Dhaka': 'BD',
+  'Asia/Dacca': 'BD',
+  'Asia/Kuala_Lumpur': 'MY',
+  'Asia/Kuching': 'MY',
+  'Asia/Kolkata': 'IN',
+  'Asia/Calcutta': 'IN',
+  'Asia/Karachi': 'PK',
+  'Asia/Tokyo': 'JP',
+  'Asia/Shanghai': 'CN',
+  'Asia/Chongqing': 'CN',
+  'Asia/Harbin': 'CN',
+  'Asia/Urumqi': 'CN',
+  'Asia/Hong_Kong': 'HK',
+  'Asia/Taipei': 'TW',
+};
+
 export function isSupportedLanguage(code: string | null | undefined): code is Language {
   if (!code) return false;
   return code in LANGUAGE_MAP;
@@ -118,6 +139,16 @@ export function mapCountryToLanguage(countryCode: string | null | undefined): La
   if (!countryCode) return null;
   const upper = countryCode.trim().toUpperCase();
   return COUNTRY_TO_LANGUAGE[upper] ?? null;
+}
+
+export function detectCountryFromTimezone(): string | null {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!tz) return null;
+    return TIMEZONE_TO_COUNTRY[tz] ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export function matchBrowserLanguage(): Language | null {

@@ -346,6 +346,110 @@ async function startServer() {
     message: { ok: false, error: 'Webhook rate limit exceeded.' },
   });
 
+  const geoLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { ok: false, country: null },
+  });
+
+  // Bounded 24h in-memory country cache keyed by SHA-256 of IP (no raw IPs retained)
+  const geoCache = new Map<string, { country: string | null; expiresAt: number }>();
+  const GEO_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+  const GEO_CACHE_MAX_ENTRIES = 2000;
+
+  const isPrivateOrLocalIp = (ip: string): boolean => {
+    const clean = ip.replace(/^::ffff:/, '').trim();
+    if (!clean || clean === '::1' || clean === 'localhost') return true;
+    if (/^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(clean)) return true;
+    if (/^172\.(1[6-9]|2\d|3[01])\./.test(clean)) return true;
+    if (/^(fc|fd|fe80):/i.test(clean)) return true;
+    return false;
+  };
+
+  // First-party visitor country endpoint for language auto-detection (no third-party client calls)
+  app.get('/api/geo', geoLimiter, async (req, res) => {
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+
+    // 1. Check trusted CDN / Cloud proxy country headers first
+    const headerCandidates = [
+      req.headers['cf-ipcountry'],
+      req.headers['x-appengine-country'],
+      req.headers['x-client-geo-country'],
+      req.headers['x-geo-country'],
+      req.headers['x-country-code'],
+      req.headers['x-vercel-ip-country'],
+      req.headers['cloudfront-viewer-country'],
+      req.headers['fastly-client-country'],
+    ];
+    for (const rawHeader of headerCandidates) {
+      const value = (Array.isArray(rawHeader) ? rawHeader[0] : rawHeader || '')
+        .trim()
+        .toUpperCase();
+      if (/^[A-Z]{2}$/.test(value) && value !== 'XX' && value !== 'ZZ' && value !== 'T1') {
+        return res.json({ ok: true, country: value, source: 'header' });
+      }
+    }
+
+    // 2. Extract the first public client IP across standard proxy headers
+    const rawForwarded = Array.isArray(req.headers['x-forwarded-for'])
+      ? req.headers['x-forwarded-for'].join(',')
+      : req.headers['x-forwarded-for'] || '';
+    const ipCandidates = [
+      ...rawForwarded.split(',').map((s) => s.trim()),
+      String(req.headers['x-real-ip'] || '').trim(),
+      String(req.headers['x-envoy-external-address'] || '').trim(),
+      String(req.ip || '').trim(),
+    ]
+      .map((ip) => ip.replace(/^::ffff:/, '').trim())
+      .filter(Boolean);
+
+    const clientIp = ipCandidates.find((ip) => !isPrivateOrLocalIp(ip)) || '';
+    if (!clientIp) {
+      return res.json({ ok: true, country: null, source: 'local' });
+    }
+
+    const ipHash = crypto.createHash('sha256').update(clientIp).digest('hex').slice(0, 24);
+    const cached = geoCache.get(ipHash);
+    if (cached && cached.expiresAt > Date.now()) {
+      return res.json({ ok: true, country: cached.country, source: 'cache' });
+    }
+
+    const lookupCountry = async (url: string): Promise<string | null> => {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 1800);
+        const geoResp = await fetch(url, {
+          method: 'GET',
+          headers: { Accept: 'application/json' },
+          signal: controller.signal,
+        });
+        clearTimeout(timeout);
+        if (!geoResp.ok) return null;
+        const data = (await geoResp.json()) as { country?: string };
+        const parsed = (data.country || '').trim().toUpperCase();
+        if (/^[A-Z]{2}$/.test(parsed) && parsed !== 'XX' && parsed !== 'ZZ') {
+          return parsed;
+        }
+      } catch {
+        // Try next provider
+      }
+      return null;
+    };
+
+    const country =
+      (await lookupCountry(`https://api.country.is/${encodeURIComponent(clientIp)}`)) ||
+      (await lookupCountry(`https://get.geojs.io/v1/ip/country/${encodeURIComponent(clientIp)}.json`));
+
+    if (geoCache.size >= GEO_CACHE_MAX_ENTRIES) {
+      const firstKey = geoCache.keys().next().value;
+      if (firstKey) geoCache.delete(firstKey);
+    }
+    geoCache.set(ipHash, { country, expiresAt: Date.now() + GEO_CACHE_TTL_MS });
+    return res.json({ ok: true, country, source: country ? 'geoip' : 'fallback' });
+  });
+
   // Public Eligibility Scoring & Lead Preparation Endpoint (stateless, rate-limited, no in-memory PII store)
   app.post('/api/v1/leads/ingest', publicIngestLimiter, async (req, res) => {
     try {
@@ -390,7 +494,10 @@ async function startServer() {
         body.counseling_mode === 'Khulna Office Visit'
           ? 'Khulna Office Visit'
           : 'Online WhatsApp Consultation';
-      const preferredLanguage: Language = body.preferred_language === 'bn' ? 'bn' : 'en';
+      const allowedLanguages: Language[] = ['en', 'bn', 'hi', 'ta', 'ms', 'ur', 'ja', 'zh'];
+      const preferredLanguage: Language = allowedLanguages.includes(body.preferred_language)
+        ? body.preferred_language
+        : 'en';
       const source: LeadRecord['source'] = ['Website Form', 'AI Web Chat', 'WhatsApp', 'Meta Ad'].includes(body.source)
         ? body.source
         : 'Website Form';

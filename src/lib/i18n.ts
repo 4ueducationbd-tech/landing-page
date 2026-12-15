@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import {
   LANGUAGE_MAP,
+  detectCountryFromTimezone,
   isSupportedLanguage,
   mapCountryToLanguage,
   matchBrowserLanguage,
@@ -10,7 +11,7 @@ import type { Language } from '../types/admissions';
 import enTranslations from '../locales/en.json';
 
 const STORAGE_LANG_KEY = '4u_selected_language';
-const SESSION_GEO_KEY = '4u_geo_country';
+const SESSION_GEO_KEY = '4u_geo_country_v2';
 const FONT_LINK_ID = '4u-active-lang-font';
 
 const localeLoaders: Record<Language, () => Promise<{ default: Record<string, unknown> }>> = {
@@ -95,14 +96,14 @@ export async function loadAndSetLanguage(lang: Language, persistChoice = false):
 
 /**
  * Fetches visitor country from first-party GET /api/geo only (never third-party geo APIs).
- * Caches result in sessionStorage and falls back silently if unavailable.
+ * Caches valid country codes in sessionStorage and falls back silently if unavailable.
  */
 async function detectCountryCodeFromServer(): Promise<string | null> {
   if (typeof window === 'undefined') return null;
   try {
     const cached = window.sessionStorage.getItem(SESSION_GEO_KEY);
-    if (cached) {
-      return cached === 'NONE' ? null : cached;
+    if (cached && /^[A-Z]{2}$/.test(cached)) {
+      return cached;
     }
   } catch {
     // Ignore sessionStorage errors
@@ -118,11 +119,6 @@ async function detectCountryCodeFromServer(): Promise<string | null> {
     });
     window.clearTimeout(timer);
     if (!res.ok) {
-      try {
-        window.sessionStorage.setItem(SESSION_GEO_KEY, 'NONE');
-      } catch {
-        // Ignore
-      }
       return null;
     }
     const contentType = res.headers.get('content-type') || '';
@@ -150,15 +146,26 @@ export interface AutoDetectResult {
   wasAutoSelected: boolean;
 }
 
+export function clearSavedLanguageChoice(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(STORAGE_LANG_KEY);
+    window.sessionStorage.removeItem(SESSION_GEO_KEY);
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 /**
  * Detection priority:
- * 1) User's saved choice (localStorage)
+ * 1) User's explicit saved choice (localStorage)
  * 2) Country from GET /api/geo -> COUNTRY_TO_LANGUAGE
- * 3) Browser language
- * 4) English ('en')
+ * 3) Local device timezone -> TIMEZONE_TO_COUNTRY -> COUNTRY_TO_LANGUAGE (handles Cloud proxies)
+ * 4) Browser language
+ * 5) English ('en')
  */
-export async function detectInitialLanguage(): Promise<AutoDetectResult> {
-  if (typeof window !== 'undefined') {
+export async function detectInitialLanguage(ignoreSaved = false): Promise<AutoDetectResult> {
+  if (!ignoreSaved && typeof window !== 'undefined') {
     try {
       const saved = window.localStorage.getItem(STORAGE_LANG_KEY);
       if (isSupportedLanguage(saved)) {
@@ -175,6 +182,13 @@ export async function detectInitialLanguage(): Promise<AutoDetectResult> {
   if (geoLang) {
     await loadAndSetLanguage(geoLang, false);
     return { language: geoLang, wasAutoSelected: true };
+  }
+
+  const tzCountry = detectCountryFromTimezone();
+  const tzLang = mapCountryToLanguage(tzCountry);
+  if (tzLang) {
+    await loadAndSetLanguage(tzLang, false);
+    return { language: tzLang, wasAutoSelected: true };
   }
 
   const browserLang = matchBrowserLanguage();

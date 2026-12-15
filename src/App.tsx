@@ -27,7 +27,11 @@ import {
   HERO_IMAGE,
 } from './data/universities';
 import { EMGS_PORTAL_URL, WHATSAPP_COUNSELOR_URL } from './config/languages';
-import { detectInitialLanguage, loadAndSetLanguage } from './lib/i18n';
+import {
+  clearSavedLanguageChoice,
+  detectInitialLanguage,
+  loadAndSetLanguage,
+} from './lib/i18n';
 import { useCurrency } from './lib/currencyContext';
 import { HeaderBar } from './components/HeaderBar';
 import { EligibilityForm } from './components/EligibilityForm';
@@ -196,6 +200,14 @@ export default function App() {
     setLanguage(nextLang);
     setShowAutoLangBanner(false);
     void loadAndSetLanguage(nextLang, true);
+  };
+
+  const handleResetAutoLanguage = () => {
+    clearSavedLanguageChoice();
+    void detectInitialLanguage(true).then((res) => {
+      setLanguage(res.language);
+      setShowAutoLangBanner(res.wasAutoSelected);
+    });
   };
 
   // Keep synced with i18n language changes
@@ -392,6 +404,7 @@ export default function App() {
         logoUrl={LOGO_URL}
         currentLanguage={language}
         onSelectLanguage={handleSelectLanguage}
+        onResetAutoLanguage={handleResetAutoLanguage}
         showAutoLangBanner={showAutoLangBanner}
         onDismissAutoLangBanner={() => setShowAutoLangBanner(false)}
         isAuthed={Boolean(currentUser)}

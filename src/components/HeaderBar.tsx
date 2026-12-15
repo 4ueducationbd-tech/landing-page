@@ -19,6 +19,7 @@ interface HeaderBarProps {
   logoUrl: string;
   currentLanguage: Language;
   onSelectLanguage: (lang: Language) => void;
+  onResetAutoLanguage?: () => void;
   showAutoLangBanner: boolean;
   onDismissAutoLangBanner: () => void;
   isAuthed: boolean;
@@ -32,6 +33,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   logoUrl,
   currentLanguage,
   onSelectLanguage,
+  onResetAutoLanguage,
   showAutoLangBanner,
   onDismissAutoLangBanner,
   isAuthed,
@@ -275,6 +277,22 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                     </button>
                   );
                 })}
+                {onResetAutoLanguage && (
+                  <div className="mt-1 pt-1 border-t border-slate-100">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onResetAutoLanguage();
+                        setLangMenuOpen(false);
+                        setMobileMenuOpen(false);
+                      }}
+                      className="w-full min-h-[36px] px-3 py-1.5 text-start text-[11px] font-bold text-[#1D4ED8] hover:bg-blue-50 flex items-center gap-1.5 transition-colors"
+                    >
+                      <Globe className="w-3.5 h-3.5 shrink-0" />
+                      <span>Auto (Location)</span>
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
