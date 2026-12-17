@@ -11,6 +11,8 @@
     "tools": "Alat",
     "checklist": "Senarai Semak",
     "visa": "Panduan Visa",
+    "services": "Perkhidmatan",
+    "exploreMap": "Peta Malaysia",
     "login": "Log Masuk",
     "agentLogin": "Log Masuk Ejen",
     "studentPortal": "Portal Pelajar",
@@ -397,5 +399,72 @@
     "errNidFileRequired": "Sila lampirkan salinan NID anda (Imej atau PDF, maks 5 MB).",
     "errTradeRequired": "Nombor lesen perniagaan wajib diisi untuk pendaftaran Syarikat.",
     "errTradeFileRequired": "Muat naik lesen perniagaan wajib untuk pendaftaran Syarikat."
+  },
+  "services": {
+    "eyebrow": "Sokongan Pelajar Menyeluruh",
+    "title": "Perkhidmatan Kami",
+    "subtitle": "Sokongan tersusun daripada permohonan universiti dan visa EMGS hingga ketibaan serta penginapan pelajar di Malaysia.",
+    "hoverHint": "Halakan kursor pada kad perkhidmatan untuk butiran lengkap",
+    "items": [
+      {
+        "id": "visa",
+        "title": "Pemprosesan Visa",
+        "desc": "Sokongan penuh VAL EMGS dan Pas Pelajar termasuk semakan dokumen serta kemas kini portal dengan yuran yang telus."
+      },
+      {
+        "id": "ticket",
+        "title": "Tiket Penerbangan",
+        "desc": "Membantu pelajar menyelaraskan tempahan penerbangan selepas kelulusan eVAL dan Single Entry Visa dikeluarkan."
+      },
+      {
+        "id": "pickup",
+        "title": "Pengambilan & Penghantaran Lapangan Terbang",
+        "desc": "Pasukan ketibaan menyambut pelajar di KLIA bersama dokumen pelepasan universiti dan menghantar ke penginapan."
+      },
+      {
+        "id": "admission",
+        "title": "Kemasukan & Surat Tawaran",
+        "desc": "Rangkaian rakan universiti rasmi di Malaysia untuk semakan dokumen, pemprosesan surat tawaran dan bimbingan kaunselor."
+      },
+      {
+        "id": "medical",
+        "title": "Kemudahan Perubatan",
+        "desc": "Panduan saringan kesihatan EMGS yang diwajibkan, perlindungan insurans perubatan pelajar dan pemeriksaan klinik ketibaan."
+      },
+      {
+        "id": "accommodation",
+        "title": "Penginapan",
+        "desc": "Bantuan mencari asrama dan bilik pelajar lelaki serta perempuan yang selesa berhampiran kampus dengan anggaran bulanan jelas."
+      },
+      {
+        "id": "food",
+        "title": "Kemudahan Makanan",
+        "desc": "Panduan pilihan makanan halal, Asia Selatan dan antarabangsa serta pelan makan berpatutan di sekitar kampus."
+      }
+    ]
+  },
+  "exploreMap": {
+    "eyebrow": "Perjalanan Malaysia Anda Bermula Di Sini",
+    "title": "Terokai Malaysia",
+    "subtitle": "Pilih bandar pelepasan anda dan terokai bandar pengajian Malaysia, jarak udara, julat kos bulanan serta kampus rakan kongsi pada glob interaktif.",
+    "planRoute": "Rancang laluan anda",
+    "interactiveGlobe": "Glob Interaktif",
+    "mode3d": "Glob 3D",
+    "mode2d": "Peta Penerbangan",
+    "departureLabel": "Bandar Pelepasan",
+    "destinationLabel": "Pilih Destinasi Malaysia",
+    "distanceLabel": "Jarak garis lurus dari {{city}}",
+    "distanceNote": "Anggaran jarak udara bulatan besar merentasi permukaan Bumi.",
+    "flightTime": "Anggaran penerbangan ~{{hours}}j {{mins}}m",
+    "livingLabel": "Anggaran kos sara hidup bulanan",
+    "universitiesHere": "Universiti Rakan di {{city}}",
+    "viewCityUniversities": "Lihat Universiti di {{city}}",
+    "noDirectUniNote": "Bersambung melalui rangkaian rel antara bandar dan bas kampus Malaysia. Tanya kaunselor untuk pilihan kampus.",
+    "askCounselor": "Tanya Kaunselor Tentang {{city}}",
+    "zoomIn": "Zum masuk",
+    "zoomOut": "Zum keluar",
+    "resetView": "Set semula paparan",
+    "dragHint": "Seret glob untuk putar · Klik pin bandar untuk tukar destinasi",
+    "routeBadge": "{{from}} → {{to}}"
   }
 }

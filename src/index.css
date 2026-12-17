@@ -119,6 +119,56 @@
   animation: review-fade-in 380ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+.neon-hover-dark {
+  transition:
+    background 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.neon-hover-dark:hover,
+.neon-hover-dark:focus-within {
+  background:
+    linear-gradient(
+      135deg,
+      rgba(249, 115, 22, 0.24) 0%,
+      rgba(29, 78, 216, 0.3) 52%,
+      rgba(16, 185, 129, 0.22) 100%
+    ),
+    rgba(10, 22, 54, 0.92);
+  border-color: rgba(249, 115, 22, 0.88);
+  box-shadow:
+    0 0 26px rgba(249, 115, 22, 0.38),
+    0 0 48px rgba(29, 78, 216, 0.32),
+    inset 0 0 22px rgba(249, 115, 22, 0.14);
+  transform: translateY(-3px);
+}
+
+.neon-hover-light {
+  transition:
+    background 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.neon-hover-light:hover,
+.neon-hover-light:focus-within {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 247, 237, 0.98) 0%,
+    rgba(239, 246, 255, 0.98) 55%,
+    rgba(236, 253, 245, 0.96) 100%
+  );
+  border-color: rgba(249, 115, 22, 0.72);
+  box-shadow:
+    0 0 24px rgba(249, 115, 22, 0.25),
+    0 0 38px rgba(29, 78, 216, 0.18),
+    0 12px 24px rgba(8, 56, 140, 0.08);
+  transform: translateY(-2px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .orange-neon-box,
   .review-neon-box {
@@ -126,6 +176,12 @@
   }
   .review-slide-enter {
     animation: none;
+  }
+  .neon-hover-dark:hover,
+  .neon-hover-dark:focus-within,
+  .neon-hover-light:hover,
+  .neon-hover-light:focus-within {
+    transform: none;
   }
   .spotlight-card {
     transform: none !important;

@@ -81,8 +81,9 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
 
   const navLinks = [
     { href: '#universities', label: t('nav.universities') },
+    { href: '#explore-map', label: t('nav.exploreMap') },
+    { href: '#services', label: t('nav.services') },
     { href: '#interactive-tools', label: t('nav.tools') },
-    { href: '#checklist', label: t('nav.checklist') },
     { href: '#visa-guides', label: t('nav.visa') },
   ];
 

@@ -11,6 +11,8 @@
     "tools": "Tools",
     "checklist": "Checklist",
     "visa": "Visa Guides",
+    "services": "Services",
+    "exploreMap": "Explore Map",
     "login": "Login",
     "agentLogin": "Agent Login",
     "studentPortal": "Student Portal",
@@ -397,5 +399,72 @@
     "errNidFileRequired": "Please attach a copy of your NID (Image or PDF, max 5 MB).",
     "errTradeRequired": "Trade license number is required when registering as a Company.",
     "errTradeFileRequired": "Trade license upload is required when registering as a Company."
+  },
+  "services": {
+    "eyebrow": "Comprehensive Student Care",
+    "title": "Our Services",
+    "subtitle": "Structured support from university application and EMGS visa processing to arrival and student accommodation in Malaysia.",
+    "hoverHint": "Hover any service card for full support details",
+    "items": [
+      {
+        "id": "visa",
+        "title": "Visa Processing",
+        "desc": "End-to-end EMGS VAL and Student Pass support including document checking and portal updates, with clear fee transparency."
+      },
+      {
+        "id": "ticket",
+        "title": "Air Ticket",
+        "desc": "We assist students with flight coordination and itinerary planning once eVAL and Single Entry Visa are approved."
+      },
+      {
+        "id": "pickup",
+        "title": "Airport Pick-up & Drop",
+        "desc": "Dedicated arrival team welcomes students at KLIA with university clearance paperwork and arranges drop-off to campus housing."
+      },
+      {
+        "id": "admission",
+        "title": "Admission & Offer Letters",
+        "desc": "Official partner network across Malaysia for verified admissions paperwork, offer letter tracking, and counselor support."
+      },
+      {
+        "id": "medical",
+        "title": "Medical Facility",
+        "desc": "Guidance for required EMGS health screening, student medical insurance coverage, and post-arrival clinic checkups."
+      },
+      {
+        "id": "accommodation",
+        "title": "Accommodation",
+        "desc": "Assistance finding verified, comfortable student hostels and rooms for boys and girls near campus with clear monthly estimates."
+      },
+      {
+        "id": "food",
+        "title": "Food Facilities",
+        "desc": "Guidance on halal, Bangladeshi, South Asian, and international meal options and affordable campus dining plans."
+      }
+    ]
+  },
+  "exploreMap": {
+    "eyebrow": "Your Malaysia Journey Starts Here",
+    "title": "Explore Malaysia",
+    "subtitle": "Select your departure hub and explore Malaysian study cities, air distance, monthly living bands, and partner campuses on an interactive globe and flight map.",
+    "planRoute": "Plan your route",
+    "interactiveGlobe": "Interactive Globe",
+    "mode3d": "3D Globe",
+    "mode2d": "Flight Map",
+    "departureLabel": "Departure Hub",
+    "destinationLabel": "Select a Malaysia Destination",
+    "distanceLabel": "Straight-line distance from {{city}}",
+    "distanceNote": "Approximate great-circle air distance across Earth's surface.",
+    "flightTime": "Est. air travel ~{{hours}}h {{mins}}m",
+    "livingLabel": "Est. monthly living band",
+    "universitiesHere": "Partner Universities in {{city}}",
+    "viewCityUniversities": "Show {{city}} Universities",
+    "noDirectUniNote": "Connected via Malaysia's intercity rail and campus shuttle network. Ask a counselor for campus options.",
+    "askCounselor": "Ask Counselor About {{city}}",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "resetView": "Reset route view",
+    "dragHint": "Drag globe to spin · Click glowing city pins to switch destination",
+    "routeBadge": "{{from}} → {{to}}"
   }
 }

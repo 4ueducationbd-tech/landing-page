@@ -11,6 +11,8 @@
     "tools": "ツール",
     "checklist": "書類リスト",
     "visa": "ビザガイド",
+    "services": "サポート内容",
+    "exploreMap": "留学マップ",
     "login": "ログイン",
     "agentLogin": "エージェントログイン",
     "studentPortal": "学生ポータル",
@@ -397,5 +399,72 @@
     "errNidFileRequired": "NIDの写しを添付してください（画像またはPDF、最大5MB）。",
     "errTradeRequired": "法人登録の場合は営業許可証番号が必要です。",
     "errTradeFileRequired": "法人登録の場合は営業許可証のアップロードが必要です。"
+  },
+  "services": {
+    "eyebrow": "留学トータルサポート",
+    "title": "提供サービス",
+    "subtitle": "大学出願とEMGSビザ手続きから、マレーシア到着後の空港送迎・滞在先手配まで一貫してサポートします。",
+    "hoverHint": "各カードにカーソルを合わせると詳細が表示されます",
+    "items": [
+      {
+        "id": "visa",
+        "title": "ビザ申請サポート",
+        "desc": "書類確認、EMGS VAL申請、進捗確認まで透明性の高い料金案内で学生パス取得を支援します。"
+      },
+      {
+        "id": "ticket",
+        "title": "航空券手配案内",
+        "desc": "eVALおよびシングルエントリービザ承認後の渡航スケジュール調整と航空券手配をサポートします。"
+      },
+      {
+        "id": "pickup",
+        "title": "空港送迎サポート",
+        "desc": "KLIA到着時に専任チームがお迎えし、大学の入学手続き書類と合わせて滞在先までご案内します。"
+      },
+      {
+        "id": "admission",
+        "title": "出願・入学許可書",
+        "desc": "マレーシア提携大学への出願書類確認、オファーレター発行状況の確認をカウンセラーが担当します。"
+      },
+      {
+        "id": "medical",
+        "title": "医療・健康診断",
+        "desc": "必須のEMGS健康診断、留学生向け医療保険、入国後の指定クリニック受診をご案内します。"
+      },
+      {
+        "id": "accommodation",
+        "title": "滞在先サポート",
+        "desc": "キャンパス周辺で安心・快適に暮らせる男子・女子学生寮や個室の選定をサポートします。"
+      },
+      {
+        "id": "food",
+        "title": "食事環境のご案内",
+        "desc": "キャンパスや寮周辺のハラール食、南アジア料理、多国籍ダイニングの選択肢をご案内します。"
+      }
+    ]
+  },
+  "exploreMap": {
+    "eyebrow": "マレーシア留学への旅はここから",
+    "title": "マレーシアを探索",
+    "subtitle": "出発都市を選び、インタラクティブな地球儀とフライトマップで留学都市・距離・生活費目安・提携キャンパスを確認できます。",
+    "planRoute": "ルートを確認",
+    "interactiveGlobe": "インタラクティブ地球儀",
+    "mode3d": "3D地球儀",
+    "mode2d": "フライトマップ",
+    "departureLabel": "出発都市",
+    "destinationLabel": "マレーシアの都市を選択",
+    "distanceLabel": "{{city}}からの直線距離",
+    "distanceNote": "地球表面に沿った大圏航路の概算距離です。",
+    "flightTime": "推定フライト時間 約{{hours}}時間{{mins}}分",
+    "livingLabel": "月額生活費の目安レンジ",
+    "universitiesHere": "{{city}}の提携大学",
+    "viewCityUniversities": "{{city}}の大学を表示",
+    "noDirectUniNote": "マレーシア国内鉄道やキャンパスシャトルでアクセス可能です。詳細はカウンセラーへご相談ください。",
+    "askCounselor": "{{city}}についてカウンセラーに相談",
+    "zoomIn": "拡大",
+    "zoomOut": "縮小",
+    "resetView": "表示をリセット",
+    "dragHint": "地球儀をドラッグして回転 · 都市ピンをクリックして切り替え",
+    "routeBadge": "{{from}} → {{to}}"
   }
 }

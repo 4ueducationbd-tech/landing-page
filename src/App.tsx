@@ -40,6 +40,8 @@ import { AuthModal, type AuthModalInitialMode } from './components/AuthModal';
 import { CrmWorkspace } from './components/CrmWorkspace';
 import { InteractiveToolsSection } from './components/InteractiveToolsSection';
 import { StudentReviewCarousel } from './components/StudentReviewCarousel';
+import { ExploreMalaysiaMap } from './components/ExploreMalaysiaMap';
+import { ServicesShowcase } from './components/ServicesShowcase';
 import {
   auth,
   ensureUserProfileAndRole,
@@ -308,6 +310,14 @@ export default function App() {
     setCityFilter('ALL');
     setLevelFilter('ALL');
     setShowAllUniversities(false);
+  };
+
+  const handleSelectCityUniversities = (city: string) => {
+    setSelectedCountry('Malaysia');
+    setCityFilter(city);
+    setLevelFilter('ALL');
+    setShowAllUniversities(true);
+    document.getElementById('universities')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   const countryUniversities = COUNTRY_DIRECTORY[selectedCountry] || [];
@@ -735,7 +745,7 @@ export default function App() {
                     return (
                       <article
                         key={uni.id}
-                        className="rounded-xl border border-slate-200 hover:border-[#1D4ED8] bg-white overflow-hidden flex flex-col justify-between transition-colors shadow-xs"
+                        className="neon-hover-light rounded-xl border border-slate-200 bg-white overflow-hidden flex flex-col justify-between shadow-xs"
                       >
                         <div>
                           <div className="relative h-36 bg-slate-900 overflow-hidden">
@@ -866,6 +876,17 @@ export default function App() {
           </div>
         </section>
 
+        {/* Interactive Explore Malaysia 3D Globe & Flight Route Map */}
+        <ExploreMalaysiaMap
+          language={language}
+          onSelectCityUniversities={handleSelectCityUniversities}
+        />
+
+        {/* Our Services Showcase with Neon Hover Glow */}
+        <ServicesShowcase
+          onSelectServiceInquiry={(topic) => handleJumpToEligibility(topic)}
+        />
+
         {/* Cost Band Estimator, Program Filter & EMGS Steps */}
         <InteractiveToolsSection onApplyWithField={(field) => handleJumpToEligibility(field)} />
 
@@ -885,7 +906,7 @@ export default function App() {
                 {processSteps.map((s) => (
                   <div
                     key={s.num}
-                    className="p-4 rounded-xl bg-white border border-slate-200 space-y-1"
+                    className="neon-hover-light p-4 rounded-xl bg-white border border-slate-200 space-y-1"
                   >
                     <div className="font-mono-nums text-xs font-extrabold text-[#F97316]">
                       {s.num}
@@ -984,7 +1005,7 @@ export default function App() {
                 {visaGuides.map((guide) => (
                   <div
                     key={guide.title}
-                    className="p-4 rounded-xl bg-[#F8FAFC] border border-slate-200 flex flex-col justify-between gap-3"
+                    className="neon-hover-light p-4 rounded-xl bg-[#F8FAFC] border border-slate-200 flex flex-col justify-between gap-3"
                   >
                     <div className="space-y-1.5">
                       <ShieldCheck className="w-5 h-5 text-[#1D4ED8]" />

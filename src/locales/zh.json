@@ -11,6 +11,8 @@
     "tools": "规划工具",
     "checklist": "材料清单",
     "visa": "签证指南",
+    "services": "留学服务",
+    "exploreMap": "留学地图",
     "login": "登录",
     "agentLogin": "代理登录",
     "studentPortal": "学生中心",
@@ -397,5 +399,72 @@
     "errNidFileRequired": "请上传您的NID副本（图片或PDF，最大5 MB）。",
     "errTradeRequired": "选择公司注册时必须填写营业执照编号。",
     "errTradeFileRequired": "选择公司注册时必须上传营业执照文件。"
+  },
+  "services": {
+    "eyebrow": "全程留学支持",
+    "title": "我们的服务",
+    "subtitle": "从院校申请与EMGS签证办理，到抵达马来西亚后的接机与住宿安排，提供全流程支持。",
+    "hoverHint": "鼠标悬停服务卡片查看支持详情",
+    "items": [
+      {
+        "id": "visa",
+        "title": "签证办理",
+        "desc": "涵盖材料核验、EMGS VAL申请及进度更新的一站式学生准证服务，费用清晰透明。"
+      },
+      {
+        "id": "ticket",
+        "title": "机票协调",
+        "desc": "在eVAL与单次入境签证获批后，协助学生规划行程与协调航班预订。"
+      },
+      {
+        "id": "pickup",
+        "title": "机场接送",
+        "desc": "接机团队在KLIA机场迎接学生，协助核对入学报到文件并送往校园宿舍。"
+      },
+      {
+        "id": "admission",
+        "title": "院校申请与录取通知书",
+        "desc": "依托马来西亚合作院校网络，提供材料初审、录取通知书跟踪与顾问全程协助。"
+      },
+      {
+        "id": "medical",
+        "title": "医疗保障指引",
+        "desc": "提供EMGS健康申报、学生医疗保险以及入境后指定诊所体检的清晰指引。"
+      },
+      {
+        "id": "accommodation",
+        "title": "学生住宿",
+        "desc": "协助在校园周边寻找安全舒适的男女生宿舍或公寓单间，并提供月度预算区间。"
+      },
+      {
+        "id": "food",
+        "title": "餐饮生活指引",
+        "desc": "介绍校园与宿舍周边的清真餐饮、南亚风味及多国美食，帮助快速适应当地生活。"
+      }
+    ]
+  },
+  "exploreMap": {
+    "eyebrow": "开启您的马来西亚留学之旅",
+    "title": "探索马来西亚",
+    "subtitle": "选择出发城市，在交互式3D地球仪与航线地图上查看马来西亚留学城市、飞行距离、月度生活区间及合作院校。",
+    "planRoute": "规划航线",
+    "interactiveGlobe": "交互式地球仪",
+    "mode3d": "3D地球仪",
+    "mode2d": "航线地图",
+    "departureLabel": "出发城市",
+    "destinationLabel": "选择马来西亚目的地",
+    "distanceLabel": "距 {{city}} 直线距离",
+    "distanceNote": "沿地球表面的大圆航线估算距离。",
+    "flightTime": "预计飞行时间约 {{hours}}小时{{mins}}分钟",
+    "livingLabel": "月度生活费估算区间",
+    "universitiesHere": "{{city}} 合作院校",
+    "viewCityUniversities": "查看 {{city}} 院校",
+    "noDirectUniNote": "可通过马来西亚城际铁路与校园班车直达，请联系顾问了解具体校区选择。",
+    "askCounselor": "向顾问咨询 {{city}}",
+    "zoomIn": "放大",
+    "zoomOut": "缩小",
+    "resetView": "重置视角",
+    "dragHint": "拖动地球仪旋转 · 点击发光城市标记切换目的地",
+    "routeBadge": "{{from}} → {{to}}"
   }
 }
